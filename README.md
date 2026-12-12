@@ -95,7 +95,7 @@ Every setting and every file: [guide, §5 and §6](INSTALL.md#5-settings-configy
 | Switch panel | `Ctrl+←` / `Ctrl+→` |
 | Search (in the active panel) | `Ctrl+F` |
 | Delete the line under the cursor (undo, redo) | `Ctrl+U` (`Ctrl+Z`, `Ctrl+Y`) |
-| Edit the requests in your own editor (`$VISUAL`, `$EDITOR`) | `F12` |
+| Edit the requests in your own editor (`$VISUAL`, `$EDITOR`) | `F12` (a graphical editor needs its wait option: `code -w`) |
 | Save (left) / export (right) | `Ctrl+S` |
 | Recipe catalog | `F8` |
 | Complete an endpoint or a column | `Tab`, `F10` or `Ctrl+Space` |

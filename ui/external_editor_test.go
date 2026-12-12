@@ -60,11 +60,22 @@ func TestExternalEditorFailureLeavesTextUntouched(t *testing.T) {
 }
 
 func TestExternalEditorUnchangedContent(t *testing.T) {
-	app, screen := setupExternalEditorTest(t, "true", "GET _a\n")
+	marker := filepath.Join(t.TempDir(), "ran")
+	app, screen := setupExternalEditorTest(t, writeEditorScript(t, "touch '"+marker+"'"), "GET _a\n")
 
 	screen.InjectKey(tcell.KeyF12, 0, tcell.ModNone)
+	eventually(t, "the editor run", func() bool { _, err := os.Stat(marker); return err == nil })
 	waitForDraw(t, screen)
 	if got := editorText(app); got != "GET _a\n" {
 		t.Errorf("text changed to %q", got)
 	}
+}
+
+// TestExternalEditorWindowsEndings checks that a byte order mark and CRLF
+// line endings, as Windows editors may save them, come back as plain text.
+func TestExternalEditorWindowsEndings(t *testing.T) {
+	app, screen := setupExternalEditorTest(t, writeEditorScript(t, `printf '\357\273\277GET _b\r\nGET _c\r\n' > "$1"`), "GET _a\n")
+
+	screen.InjectKey(tcell.KeyF12, 0, tcell.ModNone)
+	eventually(t, "the text read back", func() bool { return editorText(app) == "GET _b\nGET _c\n" })
 }

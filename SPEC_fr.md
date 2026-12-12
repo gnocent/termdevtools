@@ -141,18 +141,18 @@ La barre de statut rappelle les principaux raccourcis, autant que son message le
 | Abandonner la requête en cours | `Echap`, quand aucune fenêtre, barre de recherche ou liste de complétion ne le prend (§3.2) | Défini |
 | Basculer focus panneau gauche ↔ droit | `Ctrl+←`/`Ctrl+→` (ou `Alt+←`/`Alt+→`) | Défini |
 | Quitter l'application (sauvegarde automatiquement le panneau gauche de chaque connexion ouverte, §3.2) | `Ctrl+C` | Défini |
-| Nouvelle requête / effacer l'éditeur | Edition libre du texte pannel gauche | Défini |
+| Nouvelle requête / effacer l'éditeur | Edition libre du texte du panneau gauche | Défini |
 | Ouvrir une autre connexion, revenir à une connexion ouverte | `Ctrl+O` : l'écran de connexion, `Echap` pour revenir (§3.0) | Défini |
-| Rechercher dans les requêtes | `Ctrl+F` dans pannel gauche | Défini |
-| Rechercher dans le résultat JSON | `Ctrl+F` dans pannel droit | Défini |
-| Supprimer la ligne sous le curseur (`Ctrl+Z` annule, `Ctrl+Y` rétablit) | `Ctrl+U` dans pannel gauche — raccourci propre au `TextArea` de tview, documenté depuis l'issue #16 | Défini |
-| Modifier tout le contenu dans l'éditeur de l'utilisateur (`$VISUAL`, sinon `$EDITOR`, sinon `vi`/`notepad`) ; l'interface est suspendue pendant ce temps, le changement est une seule étape annulable | `F12` dans le panneau gauche — issue #15 | Défini |
+| Rechercher dans les requêtes | `Ctrl+F` dans le panneau gauche | Défini |
+| Rechercher dans le résultat JSON | `Ctrl+F` dans le panneau droit | Défini |
+| Supprimer la ligne sous le curseur (`Ctrl+Z` annule, `Ctrl+Y` rétablit) | `Ctrl+U` dans le panneau gauche — raccourci propre au `TextArea` de tview, documenté depuis l'issue #16 | Défini |
+| Modifier tout le contenu dans l'éditeur de l'utilisateur (`$VISUAL`, sinon `$EDITOR`, sinon `vi`/`notepad`) ; l'interface est suspendue pendant ce temps, le changement est une seule étape annulable. Un éditeur graphique doit attendre sa fermeture (`code -w`, `subl -w`) ; une valeur contenant des espaces est prise entière si elle désigne un programme, sinon découpée sur les espaces, sans interpréter les guillemets | `F12` dans le panneau gauche — issue #15 | Défini |
 | Redimensionner le split gauche/droite | `F5` (rétrécir la gauche) / `F6` (l'agrandir) — `Ctrl+Maj+←/→` fonctionne aussi sur les terminaux qui le rapportent | Défini |
 | Sauvegarder (gauche) / exporter (droite) | `Ctrl+S`, comportement contextuel selon le panneau focus (§3.2, §3.3) | Défini |
 | Ouvrir le catalogue de recettes | `F8` — taper pour filtrer, `↑`/`↓` pour se déplacer, `Entrée` pour insérer, `Echap` pour fermer (§3.2) | Défini |
-| Compléter un endpoint en cours de frappe | `Tab`, `F10` ou `Ctrl+Espace` dans pannel gauche, sur une ligne `MÉTHODE endpoint` (§3.2) | Défini |
-| Reformater (ré-indenter) le JSON du corps de la requête sous le curseur | `F4` dans pannel gauche, sans effet si aucun corps ou JSON invalide ; une ligne `#` dans ou avant le corps empêche la ré-indentation et est signalée | Défini |
-| Copier la requête sous le curseur en commande `curl` équivalente | `F9` dans pannel gauche — secrets remplacés par un placeholder (§7 backlog #3) | Défini |
+| Compléter un endpoint en cours de frappe | `Tab`, `F10` ou `Ctrl+Espace` dans le panneau gauche, sur une ligne `MÉTHODE endpoint` (§3.2) | Défini |
+| Reformater (ré-indenter) le JSON du corps de la requête sous le curseur | `F4` dans le panneau gauche, sans effet si aucun corps ou JSON invalide ; une ligne `#` dans ou avant le corps empêche la ré-indentation et est signalée | Défini |
+| Copier la requête sous le curseur en commande `curl` équivalente | `F9` dans le panneau gauche — secrets remplacés par un placeholder (§7 backlog #3) | Défini |
 | Recharger les fichiers édités à la main (variables, recettes, endpoints) | `F7`, sans restriction de panneau (§3.2) | Défini |
 | Afficher l'aide (fonctionnement + raccourcis) | `F1`, `Echap` pour fermer | Défini |
 | Copier le résultat dans le presse-papier | `F2` (§3.3) | Défini |

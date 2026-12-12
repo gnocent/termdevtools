@@ -145,6 +145,7 @@ The status bar reminds the main shortcuts, as far as its message leaves room for
 | Open another connection, go back to an open one | `Ctrl+O`: the connection screen, `Esc` to go back (§3.0) | Defined |
 | Search in requests | `Ctrl+F` in the left panel | Defined |
 | Search in the JSON result | `Ctrl+F` in the right panel | Defined |
+| Delete the line under the cursor (`Ctrl+Z` undoes, `Ctrl+Y` redoes) | `Ctrl+U` in the left panel — tview's own `TextArea` binding, documented since issue #16 | Defined |
 | Resize the left/right split | `F5` (shrink the left) / `F6` (grow it) — `Ctrl+Shift+←/→` also works on terminals that report it | Defined |
 | Save (left) / export (right) | `Ctrl+S`, behavior depends on the focused panel (§3.2, §3.3) | Defined |
 | Open the recipe catalog | `F8` — type to filter, `↑`/`↓` to move, `Enter` to insert, `Esc` to close (§3.2) | Defined |

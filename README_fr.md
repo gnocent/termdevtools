@@ -60,7 +60,7 @@ chmod +x termdevtools-linux-amd64
 mv termdevtools-linux-amd64 ~/.local/bin/termdevtools
 ```
 
-Ou, avec [Go](https://go.dev/) 1.25 ou plus : `go install github.com/gnocent/termdevtools@latest`.
+Ou, avec [Go](https://go.dev/) 1.26 ou plus : `go install github.com/gnocent/termdevtools@latest`.
 
 Le binaire est statique : il se copie tel quel, y compris sur une machine sans Internet. Il n'est pas signé ; macOS et Windows peuvent le signaler au premier lancement. Plateforme par plateforme, scripts d'installation, installation partagée et mise à jour depuis une version antérieure : le **[guide d'installation](INSTALL_fr.md)**.
 
@@ -94,6 +94,7 @@ Chaque réglage et chaque fichier : [guide, §5 et §6](INSTALL_fr.md#5-réglage
 | Ouvrir une autre connexion, revenir à une connexion ouverte | `Ctrl+O` (`Echap` pour revenir) |
 | Changer de panneau | `Ctrl+←` / `Ctrl+→` |
 | Rechercher (dans le panneau actif) | `Ctrl+F` |
+| Supprimer la ligne sous le curseur (annuler, rétablir) | `Ctrl+U` (`Ctrl+Z`, `Ctrl+Y`) |
 | Sauvegarder (gauche) / exporter (droite) | `Ctrl+S` |
 | Catalogue de recettes | `F8` |
 | Compléter un endpoint ou une colonne | `Tab`, `F10` ou `Ctrl+Espace` |
@@ -126,7 +127,7 @@ Selon le terminal, certaines combinaisons n'arrivent pas : `Ctrl+Entrée` (utili
 
 **Ce qui a été vérifié, et ce qui ne l'a pas été**
 
-- Relecture de sécurité et tests automatisés de chacun des points ci-dessus ; `govulncheck` ne signale aucune vulnérabilité connue (dépendances et Go 1.27.3, qui compile les binaires).
+- Relecture de sécurité et tests automatisés de chacun des points ci-dessus ; `govulncheck` ne signale aucune vulnérabilité connue (dépendances et Go 1.27.5, qui compile les binaires).
 - Sur des clusters réels : chaque recette (Elasticsearch 7.17 à 9.5, OpenSearch 2.0 à 3.9), l'authentification par mot de passe, clé d'API et jeton Bearer, la protection ; la bascule entre clusters, par un contributeur, sur des instances de laboratoire.
 - Le proxy n'est vérifié qu'avec des serveurs de test, pas avec un proxy d'entreprise réel.
 - **Aucun audit externe indépendant**, et des binaires non signés : vérifiez leur somme SHA-256. Voir aussi l'[avertissement](#avertissement--limitation-de-responsabilité) ci-dessous.

@@ -327,6 +327,7 @@ doute, préférez Ctrl+E, Alt+←/→, F5/F6 et Tab/F10.[white]
                      (aussi : Ctrl+Maj+←/→, Option/Alt+Maj+←/→ sur macOS — non garanti partout)
   [aqua]Ctrl+F[white]           Rechercher dans le panneau actif
   [aqua]Ctrl+S[white]           Sauvegarder (gauche) / exporter (droite)
+  [aqua]Ctrl+U[white]           Supprimer la ligne sous le curseur (Ctrl+Z annule, Ctrl+Y rétablit)
   [aqua]F4[white]               Reformater (indenter) le JSON de la requête sous le curseur
   [aqua]F9[white]               Copier la requête sous le curseur en commande cURL (secrets non inclus)
   [aqua]F7[white]               Recharger vos fichiers édités à la main : variables ${nom},
@@ -522,6 +523,7 @@ Ctrl+E, Alt+←/→, F5/F6, and Tab/F10.[white]
                      (also: Ctrl+Shift+←/→, Option/Alt+Shift+←/→ on macOS — not guaranteed everywhere)
   [aqua]Ctrl+F[white]           Search in the active panel
   [aqua]Ctrl+S[white]           Save (left) / export (right)
+  [aqua]Ctrl+U[white]           Delete the line under the cursor (Ctrl+Z undoes, Ctrl+Y redoes)
   [aqua]F4[white]               Reformat (indent) the JSON body of the request under the cursor
   [aqua]F9[white]               Copy the request under the cursor as a cURL command (secrets not included)
   [aqua]F7[white]               Reload your hand-edited files: ${name} variables, recipes,

@@ -60,7 +60,7 @@ chmod +x termdevtools-linux-amd64
 mv termdevtools-linux-amd64 ~/.local/bin/termdevtools
 ```
 
-Or, with [Go](https://go.dev/) 1.25 or later: `go install github.com/gnocent/termdevtools@latest`.
+Or, with [Go](https://go.dev/) 1.26 or later: `go install github.com/gnocent/termdevtools@latest`.
 
 The binary is static: it can be copied as is, including onto a machine with no Internet access. It isn't signed; macOS and Windows may point it out on first launch. Platform by platform, install scripts, shared installation and upgrading from an earlier version: the **[installation guide](INSTALL.md)**.
 
@@ -94,6 +94,7 @@ Every setting and every file: [guide, §5 and §6](INSTALL.md#5-settings-configy
 | Open another connection, go back to an open one | `Ctrl+O` (`Esc` to go back) |
 | Switch panel | `Ctrl+←` / `Ctrl+→` |
 | Search (in the active panel) | `Ctrl+F` |
+| Delete the line under the cursor (undo, redo) | `Ctrl+U` (`Ctrl+Z`, `Ctrl+Y`) |
 | Save (left) / export (right) | `Ctrl+S` |
 | Recipe catalog | `F8` |
 | Complete an endpoint or a column | `Tab`, `F10` or `Ctrl+Space` |
@@ -126,7 +127,7 @@ Depending on the terminal, some combinations don't get through: `Ctrl+Enter` (us
 
 **What was checked, and what wasn't**
 
-- Security review and automated tests for each of the points above; `govulncheck` reports no known vulnerability (dependencies and Go 1.27.3, which builds the binaries).
+- Security review and automated tests for each of the points above; `govulncheck` reports no known vulnerability (dependencies and Go 1.27.5, which builds the binaries).
 - Against real clusters: every recipe (Elasticsearch 7.17 to 9.5, OpenSearch 2.0 to 3.9), authentication by password, API key and Bearer token, the protection; switching between clusters, by a contributor, on lab instances.
 - The proxy is only checked with test servers, not with a real corporate proxy.
 - **No independent external audit**, and unsigned binaries: check their SHA-256 checksum. See also the [disclaimer](#disclaimer--limitation-of-liability) below.

@@ -146,6 +146,7 @@ La barre de statut rappelle les principaux raccourcis, autant que son message le
 | Rechercher dans les requêtes | `Ctrl+F` dans pannel gauche | Défini |
 | Rechercher dans le résultat JSON | `Ctrl+F` dans pannel droit | Défini |
 | Supprimer la ligne sous le curseur (`Ctrl+Z` annule, `Ctrl+Y` rétablit) | `Ctrl+U` dans pannel gauche — raccourci propre au `TextArea` de tview, documenté depuis l'issue #16 | Défini |
+| Modifier tout le contenu dans l'éditeur de l'utilisateur (`$VISUAL`, sinon `$EDITOR`, sinon `vi`/`notepad`) ; l'interface est suspendue pendant ce temps, le changement est une seule étape annulable | `F12` dans le panneau gauche — issue #15 | Défini |
 | Redimensionner le split gauche/droite | `F5` (rétrécir la gauche) / `F6` (l'agrandir) — `Ctrl+Maj+←/→` fonctionne aussi sur les terminaux qui le rapportent | Défini |
 | Sauvegarder (gauche) / exporter (droite) | `Ctrl+S`, comportement contextuel selon le panneau focus (§3.2, §3.3) | Défini |
 | Ouvrir le catalogue de recettes | `F8` — taper pour filtrer, `↑`/`↓` pour se déplacer, `Entrée` pour insérer, `Echap` pour fermer (§3.2) | Défini |

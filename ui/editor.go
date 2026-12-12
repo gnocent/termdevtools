@@ -180,6 +180,17 @@ func (e *Editor) AppendBlock(block string, cursorLine int) {
 	e.SelectRange(len(text)+len(separator)+lineEnd, len(text)+len(separator)+lineEnd)
 }
 
+// ReplaceAll replaces the whole content with text as a single undoable
+// change, keeping the cursor at the same byte offset (clamped to the new
+// length).
+func (e *Editor) ReplaceAll(text string) {
+	pos := e.CursorOffset()
+	e.view.Replace(0, len(e.Text()), text)
+	e.endUndoStep()
+	pos = min(pos, len(text))
+	e.view.Select(pos, pos)
+}
+
 // endUndoStep makes the next keystroke start an undo step of its own.
 // TextArea extends the current undo step when a typed character follows
 // another typed character — judged from the last key it handled, which says

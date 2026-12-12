@@ -561,6 +561,11 @@ func (a *App) handleGlobalKeys(event *tcell.EventKey) *tcell.EventKey {
 			a.reformatBody()
 		}
 		return nil
+	case event.Key() == tcell.KeyF12:
+		if a.focusedIsEditor {
+			a.editExternally()
+		}
+		return nil
 	case event.Key() == tcell.KeyF9:
 		if a.focusedIsEditor {
 			a.copyAsCurl()

@@ -95,6 +95,7 @@ Chaque réglage et chaque fichier : [guide, §5 et §6](INSTALL_fr.md#5-réglage
 | Changer de panneau | `Ctrl+←` / `Ctrl+→` |
 | Rechercher (dans le panneau actif) | `Ctrl+F` |
 | Supprimer la ligne sous le curseur (annuler, rétablir) | `Ctrl+U` (`Ctrl+Z`, `Ctrl+Y`) |
+| Modifier les requêtes dans votre propre éditeur (`$VISUAL`, `$EDITOR`) | `F12` |
 | Sauvegarder (gauche) / exporter (droite) | `Ctrl+S` |
 | Catalogue de recettes | `F8` |
 | Compléter un endpoint ou une colonne | `Tab`, `F10` ou `Ctrl+Espace` |

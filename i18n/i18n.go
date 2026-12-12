@@ -118,6 +118,10 @@ type Strings struct {
 	InfoCopiedViaTerminal string
 	// F4: the body can't be re-indented because of "#" lines in or before it
 	ErrFormatCommentsInBody string
+	// F12: "%s" the editor command, "%s" why it failed (could not start, or exited with an error)
+	ErrExternalEditorFmt string
+	// F12: "%s" why the edited file could not be read back
+	ErrExternalEditorReadFmt string
 	// Ctrl+C: "%s" — why the left panel wasn't saved; the next Ctrl+C quits anyway
 	ErrExitSaveFailedFmt string
 	// the reason given to ErrExitSaveFailedFmt when the saved requests couldn't be read at startup
@@ -273,33 +277,35 @@ var fr = Strings{
 		"[aqua]F5/F6[gray] redimensionner   [aqua]Ctrl+F[gray] rechercher   [aqua]Ctrl+S[gray] sauvegarder/exporter   " +
 		"[aqua]F2[gray] copier   [aqua]F4[gray] reformater le JSON   [aqua]F9[gray] copier en cURL   [aqua]F7[gray] recharger vos fichiers",
 
-	ErrLoadFailedFmt:        "échec du chargement de %s : %s",
-	ErrNoMatchFound:         "aucune occurrence trouvée",
-	ErrNoCompletion:         "aucune complétion",
-	ErrSaveFailedFmt:        "échec de sauvegarde : %s",
-	InfoSavedFmt:            "requêtes sauvegardées dans %s",
-	ErrExportFailedFmt:      "échec d'export : %s",
-	InfoExportedFmt:         "résultat exporté dans %s",
-	ErrNothingToCopy:        "aucun résultat à copier",
-	InfoCopied:              "résultat copié",
-	ErrNothingToExport:      "aucun résultat à exporter",
-	ErrNoBodyToFormat:       "aucun corps JSON à reformater",
-	InfoCurlCopied:          "commande cURL copiée",
-	InfoCopiedViaTerminal:   " (OSC 52 — nécessite un terminal compatible)",
-	ErrFormatCommentsInBody: "reformatage impossible : ligne # dans ou avant le corps JSON",
-	ErrExitSaveFailedFmt:    "non sauvegardé, Ctrl+C pour quitter quand même : %s",
-	ErrSavedRequestsUnread:  "requêtes existantes illisibles au démarrage (Ctrl+S pour les remplacer)",
-	WarnMoreProblemsFmt:     "%s (+%d autre(s))",
-	WarnCatColumnsBuiltIn:   "colonnes de la table intégrée (cluster muet)",
-	InfoReloadedFmt:         "rechargé : %d variable(s), %d recette(s), %d endpoint(s)",
-	RecipeFilterLabel:       "Filtrer : ",
-	RecipesTitleFmt:         "Recettes (%d)",
-	RecipesHint:             "Entrée: insérer, Echap: fermer",
-	RecipePreviewTitle:      " Aperçu ",
-	RecipesNoMatch:          "aucune recette ne correspond",
-	RecipeOwnMark:           "(ajoutée)",
-	InfoRecipeInsertedFmt:   "recette insérée : %s",
-	ErrUnknownVariablesFmt:  "variable(s) inconnue(s) : %s",
+	ErrLoadFailedFmt:         "échec du chargement de %s : %s",
+	ErrNoMatchFound:          "aucune occurrence trouvée",
+	ErrNoCompletion:          "aucune complétion",
+	ErrSaveFailedFmt:         "échec de sauvegarde : %s",
+	InfoSavedFmt:             "requêtes sauvegardées dans %s",
+	ErrExportFailedFmt:       "échec d'export : %s",
+	InfoExportedFmt:          "résultat exporté dans %s",
+	ErrNothingToCopy:         "aucun résultat à copier",
+	InfoCopied:               "résultat copié",
+	ErrNothingToExport:       "aucun résultat à exporter",
+	ErrNoBodyToFormat:        "aucun corps JSON à reformater",
+	InfoCurlCopied:           "commande cURL copiée",
+	InfoCopiedViaTerminal:    " (OSC 52 — nécessite un terminal compatible)",
+	ErrFormatCommentsInBody:  "reformatage impossible : ligne # dans ou avant le corps JSON",
+	ErrExternalEditorFmt:     "éditeur externe (%s) en échec : %s",
+	ErrExternalEditorReadFmt: "relecture du fichier édité impossible : %s",
+	ErrExitSaveFailedFmt:     "non sauvegardé, Ctrl+C pour quitter quand même : %s",
+	ErrSavedRequestsUnread:   "requêtes existantes illisibles au démarrage (Ctrl+S pour les remplacer)",
+	WarnMoreProblemsFmt:      "%s (+%d autre(s))",
+	WarnCatColumnsBuiltIn:    "colonnes de la table intégrée (cluster muet)",
+	InfoReloadedFmt:          "rechargé : %d variable(s), %d recette(s), %d endpoint(s)",
+	RecipeFilterLabel:        "Filtrer : ",
+	RecipesTitleFmt:          "Recettes (%d)",
+	RecipesHint:              "Entrée: insérer, Echap: fermer",
+	RecipePreviewTitle:       " Aperçu ",
+	RecipesNoMatch:           "aucune recette ne correspond",
+	RecipeOwnMark:            "(ajoutée)",
+	InfoRecipeInsertedFmt:    "recette insérée : %s",
+	ErrUnknownVariablesFmt:   "variable(s) inconnue(s) : %s",
 
 	HelpHeaderFmt:  "[aqua]TermDevTools %s[white] — client Elasticsearch et OpenSearch en mode terminal",
 	HelpClusterFmt: "Cluster : [green]%s[white]",
@@ -328,6 +334,7 @@ doute, préférez Ctrl+E, Alt+←/→, F5/F6 et Tab/F10.[white]
   [aqua]Ctrl+F[white]           Rechercher dans le panneau actif
   [aqua]Ctrl+S[white]           Sauvegarder (gauche) / exporter (droite)
   [aqua]Ctrl+U[white]           Supprimer la ligne sous le curseur (Ctrl+Z annule, Ctrl+Y rétablit)
+  [aqua]F12[white]              Modifier les requêtes dans votre propre éditeur ($VISUAL, $EDITOR)
   [aqua]F4[white]               Reformater (indenter) le JSON de la requête sous le curseur
   [aqua]F9[white]               Copier la requête sous le curseur en commande cURL (secrets non inclus)
   [aqua]F7[white]               Recharger vos fichiers édités à la main : variables ${nom},
@@ -469,33 +476,35 @@ var en = Strings{
 		"[aqua]F5/F6[gray] resize   [aqua]Ctrl+F[gray] search   [aqua]Ctrl+S[gray] save/export   " +
 		"[aqua]F2[gray] copy   [aqua]F4[gray] reformat JSON   [aqua]F9[gray] copy as cURL   [aqua]F7[gray] reload your files",
 
-	ErrLoadFailedFmt:        "failed to load %s: %s",
-	ErrNoMatchFound:         "no match found",
-	ErrNoCompletion:         "no completion",
-	ErrSaveFailedFmt:        "save failed: %s",
-	InfoSavedFmt:            "requests saved to %s",
-	ErrExportFailedFmt:      "export failed: %s",
-	InfoExportedFmt:         "result exported to %s",
-	ErrNothingToCopy:        "nothing to copy",
-	InfoCopied:              "result copied",
-	ErrNothingToExport:      "nothing to export",
-	ErrNoBodyToFormat:       "no JSON body to reformat",
-	InfoCurlCopied:          "cURL command copied",
-	InfoCopiedViaTerminal:   " (OSC 52 — requires a compatible terminal)",
-	ErrFormatCommentsInBody: "cannot reformat: # line inside or before the JSON body",
-	ErrExitSaveFailedFmt:    "not saved, Ctrl+C again to quit anyway: %s",
-	ErrSavedRequestsUnread:  "saved requests could not be read at startup (Ctrl+S to replace them)",
-	WarnMoreProblemsFmt:     "%s (+%d more)",
-	WarnCatColumnsBuiltIn:   "built-in column list (no answer from cluster)",
-	InfoReloadedFmt:         "reloaded: %d variable(s), %d recipe(s), %d endpoint(s)",
-	RecipeFilterLabel:       "Filter: ",
-	RecipesTitleFmt:         "Recipes (%d)",
-	RecipesHint:             "Enter: insert, Esc: close",
-	RecipePreviewTitle:      " Preview ",
-	RecipesNoMatch:          "no recipe matches",
-	RecipeOwnMark:           "(added)",
-	InfoRecipeInsertedFmt:   "recipe inserted: %s",
-	ErrUnknownVariablesFmt:  "unknown variable(s): %s",
+	ErrLoadFailedFmt:         "failed to load %s: %s",
+	ErrNoMatchFound:          "no match found",
+	ErrNoCompletion:          "no completion",
+	ErrSaveFailedFmt:         "save failed: %s",
+	InfoSavedFmt:             "requests saved to %s",
+	ErrExportFailedFmt:       "export failed: %s",
+	InfoExportedFmt:          "result exported to %s",
+	ErrNothingToCopy:         "nothing to copy",
+	InfoCopied:               "result copied",
+	ErrNothingToExport:       "nothing to export",
+	ErrNoBodyToFormat:        "no JSON body to reformat",
+	InfoCurlCopied:           "cURL command copied",
+	InfoCopiedViaTerminal:    " (OSC 52 — requires a compatible terminal)",
+	ErrFormatCommentsInBody:  "cannot reformat: # line inside or before the JSON body",
+	ErrExternalEditorFmt:     "external editor (%s) failed: %s",
+	ErrExternalEditorReadFmt: "cannot read back the edited file: %s",
+	ErrExitSaveFailedFmt:     "not saved, Ctrl+C again to quit anyway: %s",
+	ErrSavedRequestsUnread:   "saved requests could not be read at startup (Ctrl+S to replace them)",
+	WarnMoreProblemsFmt:      "%s (+%d more)",
+	WarnCatColumnsBuiltIn:    "built-in column list (no answer from cluster)",
+	InfoReloadedFmt:          "reloaded: %d variable(s), %d recipe(s), %d endpoint(s)",
+	RecipeFilterLabel:        "Filter: ",
+	RecipesTitleFmt:          "Recipes (%d)",
+	RecipesHint:              "Enter: insert, Esc: close",
+	RecipePreviewTitle:       " Preview ",
+	RecipesNoMatch:           "no recipe matches",
+	RecipeOwnMark:            "(added)",
+	InfoRecipeInsertedFmt:    "recipe inserted: %s",
+	ErrUnknownVariablesFmt:   "unknown variable(s): %s",
 
 	HelpHeaderFmt:  "[aqua]TermDevTools %s[white] — terminal-mode Elasticsearch and OpenSearch client",
 	HelpClusterFmt: "Cluster: [green]%s[white]",
@@ -524,6 +533,7 @@ Ctrl+E, Alt+←/→, F5/F6, and Tab/F10.[white]
   [aqua]Ctrl+F[white]           Search in the active panel
   [aqua]Ctrl+S[white]           Save (left) / export (right)
   [aqua]Ctrl+U[white]           Delete the line under the cursor (Ctrl+Z undoes, Ctrl+Y redoes)
+  [aqua]F12[white]              Edit the requests in your own editor ($VISUAL, $EDITOR)
   [aqua]F4[white]               Reformat (indent) the JSON body of the request under the cursor
   [aqua]F9[white]               Copy the request under the cursor as a cURL command (secrets not included)
   [aqua]F7[white]               Reload your hand-edited files: ${name} variables, recipes,

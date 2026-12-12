@@ -2,6 +2,37 @@
 
 # Changelog
 
+## 0.9.1 (beta) — December 2026
+
+**In one sentence**: `F12` opens the requests in your own editor, `Ctrl+U` deletes a line, and the binaries are built with Go 1.27.5.
+
+### What's new
+
+- **`F12` edits the requests in your own editor** (issue #15): the left panel's whole content opens in `$VISUAL`, else `$EDITOR`, else `vi` (`notepad` on Windows), with the interface suspended meanwhile; what you save comes back as one change that `Ctrl+Z` undoes. Vim and Neovim users get their real editor, configuration included. A graphical editor needs its wait option (`code -w`, `subl -w`).
+- **`Ctrl+U` deletes the line under the cursor** (issue #16): it already worked, it is now in the help (`F1`) and the README, with `Ctrl+Z` and `Ctrl+Y` to undo and redo.
+
+### Fixes
+
+- **Go 1.27.5**: the binaries were built with Go 1.27.3, whose standard library has known vulnerabilities in `net/http` and `encoding/json` (GO-2026-7052, 7051, 7049, 7038, 6859). The dependencies are up to date as well.
+
+### Before upgrading from 0.9.0
+
+- **Nothing to do** with the binaries: the configuration and the saved files don't change.
+- **`go install` now needs Go 1.26 or later** (Go 1.25 is no longer supported upstream, and a dependency requires 1.26).
+
+### Checks
+
+- `go vet` and `go test ./...` pass on Windows, Linux and macOS: among them, `Ctrl+U` and its undo through the whole interface, and `F12` with a stand-in editor (content changed and undone, editor failing, content unchanged, Windows line endings).
+- A review of the changes before this release found, fixed with their tests where they can be: `Ctrl+C` typed while a graphical editor was open killed the program without saving; leaving the editor cleared the timer of a request still running; a Windows path with spaces in `$EDITOR` didn't work.
+- `govulncheck`: no known vulnerability, neither in the dependencies nor in the standard library of Go 1.27.5, which the binaries are built with. It now also runs every day on GitHub, not only on a change.
+- No security review: nothing changes in the connection, the authentication or what is sent to the cluster. The temporary file `F12` writes is readable by you alone and deleted when the editor closes.
+
+### Known limits
+
+- `F12` was tried with a stand-in editor only, not by hand with Vim, Neovim, VS Code or Notepad in a real terminal.
+- `F12` has no alternative key: drop-down terminals such as Guake and Yakuake keep it for themselves.
+- In `$EDITOR`, quotes are not parsed: a value is either a program as a whole or split on spaces.
+
 ## 0.9.0 (beta) — October 2026
 
 **In one sentence**: the interface gets a look of its own — fixed colors, a header that says which cluster this is, colored methods — without losing a row on an 80×24 terminal.

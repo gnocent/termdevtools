@@ -11,6 +11,7 @@ Kibana's **DevTools** view in a terminal, to query an Elasticsearch or OpenSearc
 > [!IMPORTANT]
 > **What's new, release by release** — details and known limits in the [changelog](CHANGELOG.md)
 >
+> - **0.9.1** — `F12` opens the requests in your own editor (Vim, Neovim…), `Ctrl+U` deletes a line, Go 1.27.5.
 > - **0.9.0** — a new look: fixed colors, a header with the product and the cluster, methods colored in the editor, a `▼` when there is more to scroll to.
 > - **0.8.1** — `F1` gives the tool's version and the cluster's; `F2` and `F9` copy in any terminal on a Mac.
 > - **0.8.0** — several clusters in one session: `Ctrl+O` switches between them, each found again as you left it.

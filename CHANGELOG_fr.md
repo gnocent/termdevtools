@@ -2,6 +2,37 @@
 
 # Journal des versions
 
+## 0.9.1 (bêta) — décembre 2026
+
+**En une phrase** : `F12` ouvre les requêtes dans votre propre éditeur, `Ctrl+U` supprime une ligne, et les binaires sont compilés avec Go 1.27.5.
+
+### Nouveautés
+
+- **`F12` modifie les requêtes dans votre propre éditeur** (issue #15) : tout le contenu du panneau gauche s'ouvre dans `$VISUAL`, sinon `$EDITOR`, sinon `vi` (`notepad` sous Windows), l'interface étant suspendue pendant ce temps ; ce que vous enregistrez revient en une seule modification, que `Ctrl+Z` annule. Les utilisateurs de Vim et Neovim retrouvent leur vrai éditeur, configuration comprise. Un éditeur graphique a besoin de son option d'attente (`code -w`, `subl -w`).
+- **`Ctrl+U` supprime la ligne sous le curseur** (issue #16) : cela fonctionnait déjà, c'est maintenant dans l'aide (`F1`) et le README, avec `Ctrl+Z` et `Ctrl+Y` pour annuler et rétablir.
+
+### Corrections
+
+- **Go 1.27.5** : les binaires étaient compilés avec Go 1.27.3, dont la bibliothèque standard a des vulnérabilités connues dans `net/http` et `encoding/json` (GO-2026-7052, 7051, 7049, 7038, 6859). Les dépendances sont aussi à jour.
+
+### À savoir avant de mettre à jour depuis la 0.9.0
+
+- **Rien à faire** avec les binaires : la configuration et les fichiers enregistrés ne changent pas.
+- **`go install` demande désormais Go 1.26 ou plus récent** (Go 1.25 n'est plus maintenu, et une dépendance exige la 1.26).
+
+### Vérifications
+
+- `go vet` et `go test ./...` passent sous Windows, Linux et macOS : entre autres, `Ctrl+U` et son annulation à travers toute l'interface, et `F12` avec un éditeur de substitution (contenu modifié puis annulé, éditeur en échec, contenu inchangé, fins de ligne Windows).
+- Une relecture des changements avant cette version a trouvé, corrigés avec leurs tests quand c'est possible : un `Ctrl+C` tapé pendant qu'un éditeur graphique était ouvert tuait le programme sans sauvegarder ; quitter l'éditeur effaçait le compteur d'une requête encore en cours ; un chemin Windows avec des espaces dans `$EDITOR` ne fonctionnait pas.
+- `govulncheck` : aucune vulnérabilité connue, ni dans les dépendances ni dans la bibliothèque standard de Go 1.27.5, qui compile les binaires. Il tourne désormais aussi chaque jour sur GitHub, pas seulement à chaque changement.
+- Pas de relecture de sécurité : rien ne change dans la connexion, l'authentification ou ce qui est envoyé au cluster. Le fichier temporaire qu'écrit `F12` n'est lisible que par vous et est supprimé à la fermeture de l'éditeur.
+
+### Limites connues
+
+- `F12` n'a été essayé qu'avec un éditeur de substitution, pas à la main avec Vim, Neovim, VS Code ou le Bloc-notes dans un vrai terminal.
+- `F12` n'a pas de touche de rechange : les terminaux déroulants comme Guake et Yakuake se la réservent.
+- Dans `$EDITOR`, les guillemets ne sont pas interprétés : une valeur est soit un programme entier, soit découpée sur les espaces.
+
 ## 0.9.0 (bêta) — octobre 2026
 
 **En une phrase** : l'interface reçoit un habillage à elle — des couleurs fixes, un en-tête qui dit de quel cluster il s'agit, des méthodes colorées — sans perdre une ligne sur un terminal 80×24.

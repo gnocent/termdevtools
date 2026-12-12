@@ -11,6 +11,7 @@ La vue **DevTools** de Kibana dans un terminal, pour interroger un cluster Elast
 > [!IMPORTANT]
 > **Nouveautés, version par version** — détail et limites connues dans le [journal des versions](CHANGELOG_fr.md)
 >
+> - **0.9.1** — `F12` ouvre les requêtes dans votre propre éditeur (Vim, Neovim…), `Ctrl+U` supprime une ligne, Go 1.27.5.
 > - **0.9.0** — un nouvel habillage : couleurs fixes, en-tête avec le produit et le cluster, méthodes colorées dans l'éditeur, `▼` quand il reste de quoi défiler.
 > - **0.8.1** — `F1` donne la version de l'outil et celle du cluster ; `F2` et `F9` copient dans n'importe quel terminal sur Mac.
 > - **0.8.0** — plusieurs clusters dans une session : `Ctrl+O` passe de l'un à l'autre, chacun retrouvé tel qu'on l'a laissé.

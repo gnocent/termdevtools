@@ -93,6 +93,11 @@ type Strings struct {
 	HelpViewTitle       string
 	SearchLabel         string
 
+	// Watch mode (watch.go)
+	WatchLabel       string
+	ErrWatchWriteFmt string // "%s", "%s" — the method and path refused
+	ErrWatchInterval string
+
 	// Status bar (statusbar.go)
 	StatusClusterCaption string // caption in front of the URL when the cluster's product isn't known
 	StatusIdle           string
@@ -265,6 +270,10 @@ var fr = Strings{
 	CompletionTitle:     " Compléter (Entrée, Echap pour annuler) ",
 	HelpViewTitle:       " Aide (Echap pour fermer) ",
 	SearchLabel:         "Rechercher : ",
+
+	WatchLabel:       "Rejouer toutes les (secondes) : ",
+	ErrWatchWriteFmt: "suivi refusé : %s %s écrit sur le cluster",
+	ErrWatchInterval: "intervalle attendu : un nombre entier de 1 à 3600",
 
 	StatusClusterCaption: "Cluster",
 	StatusIdle:           "prêt",
@@ -468,6 +477,10 @@ var en = Strings{
 	CompletionTitle:     " Complete (Enter, Esc to cancel) ",
 	HelpViewTitle:       " Help (Esc to close) ",
 	SearchLabel:         "Search: ",
+
+	WatchLabel:       "Replay every (seconds): ",
+	ErrWatchWriteFmt: "watch refused: %s %s writes to the cluster",
+	ErrWatchInterval: "interval expected: a whole number from 1 to 3600",
 
 	StatusClusterCaption: "Cluster",
 	StatusIdle:           "ready",

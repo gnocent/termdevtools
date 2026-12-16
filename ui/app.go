@@ -129,6 +129,7 @@ type App struct {
 	root       *tview.Flex
 	mainFlex   *tview.Flex
 	searchBar  *tview.InputField
+	watch      *watchPrompt
 	leftWeight int
 
 	completionList        *tview.List
@@ -241,6 +242,7 @@ func NewApp(tapp *tview.Application, cr ConnectResult, cfg *config.Config, paths
 
 	a.searchBar = tview.NewInputField().SetLabel(msgs.SearchLabel)
 	a.searchBar.SetDoneFunc(a.handleSearchDone)
+	a.watch = newWatchPrompt(a)
 
 	a.completionList = tview.NewList().ShowSecondaryText(false)
 	a.completionList.SetBorder(true).SetBorderColor(themeAccent).SetTitle(msgs.CompletionTitle)
@@ -314,6 +316,7 @@ func NewApp(tapp *tview.Application, cr ConnectResult, cfg *config.Config, paths
 		AddItem(a.header.Widget(), 1, 0, false).
 		AddItem(a.mainFlex, 0, 1, true).
 		AddItem(a.searchBar, 0, 0, false).
+		AddItem(a.watch.field, 0, 0, false).
 		AddItem(a.completionList, 0, 0, false).
 		AddItem(a.status.Widget(), 1, 0, false)
 
@@ -522,6 +525,9 @@ func (a *App) handleGlobalKeys(event *tcell.EventKey) *tcell.EventKey {
 	if a.searchBar.HasFocus() {
 		return event // the search bar handles Enter/Escape itself
 	}
+	if a.watch.field.HasFocus() {
+		return event // the interval field handles Enter/Escape itself
+	}
 	if a.completionList.HasFocus() {
 		return event // the completion list handles Enter/Escape/Tab itself
 	}
@@ -535,6 +541,11 @@ func (a *App) handleGlobalKeys(event *tcell.EventKey) *tcell.EventKey {
 	case isExecuteShortcut(event):
 		if a.focusedIsEditor {
 			a.executeCurrent()
+		}
+		return nil
+	case event.Key() == tcell.KeyCtrlR:
+		if a.focusedIsEditor {
+			a.openWatch()
 		}
 		return nil
 	case isShrinkShortcut(event):
@@ -1709,6 +1720,7 @@ func (a *App) applyLanguage() {
 	a.result.SetLanguage(a.msgs)
 	a.status.SetLanguage(a.msgs)
 	a.searchBar.SetLabel(a.msgs.SearchLabel)
+	a.watch.setLanguage(a.msgs)
 	a.updateCompletionTitle()
 	a.helpView.SetTitle(a.msgs.HelpViewTitle)
 	a.helpView.SetText(a.helpText())

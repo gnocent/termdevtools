@@ -1,6 +1,9 @@
 package ui
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // What the watch mode (SPEC.md §3.3) highlights: the differences between two
 // successive answers to one request. Pure functions, safe to call from any
@@ -100,20 +103,15 @@ func splitLines(body string) []wLine {
 	return lines
 }
 
+// isHeader tells whether a body's first line names the columns: it holds every
+// column that identifies a line or, for a command without any, ?v was asked.
 func isHeader(line string, keys []string, verbose bool) bool {
 	if len(keys) == 0 {
 		return verbose
 	}
 	fields := strings.Fields(line)
 	for _, key := range keys {
-		found := false
-		for _, f := range fields {
-			if f == key {
-				found = true
-				break
-			}
-		}
-		if !found {
+		if !slices.Contains(fields, key) {
 			return false
 		}
 	}
@@ -291,15 +289,6 @@ func uniqueKeys(rows []wRow, idx []int) bool {
 	return true
 }
 
-func indexOfName(names []string, name string) int {
-	for i, n := range names {
-		if n == name {
-			return i
-		}
-	}
-	return -1
-}
-
 // compareText compares two answers of a text endpoint (the _cat commands
 // above all). path is the request path, parameters included; it only serves
 // to find the _cat command, hence the columns that identify a line. Lines
@@ -321,15 +310,7 @@ func compareText(path, previous, next string) comparison {
 	nUsed := make([]bool, len(nr))
 
 	// A line identical to a previous one has not changed.
-	sameNames := !header || (len(pb.names) == len(nb.names) && func() bool {
-		for i := range pb.names {
-			if pb.names[i] != nb.names[i] {
-				return false
-			}
-		}
-		return true
-	}())
-	if sameNames {
+	if slices.Equal(pb.names, nb.names) {
 		ids := make(map[string][]int, len(pr))
 		for i, r := range pr {
 			id := rowID(r)
@@ -347,19 +328,13 @@ func compareText(path, previous, next string) comparison {
 	// Columns that identify a line, in previous and in next.
 	var pk, nk []int
 	switch {
+	case header && len(keys) > 0:
+		for _, k := range keys {
+			pk = append(pk, slices.Index(pb.names, k))
+			nk = append(nk, slices.Index(nb.names, k))
+		}
 	case known && len(keys) == 0, len(pr) <= 1 && len(nr) <= 1:
-	case header && known && indexOfName(nb.names, keys[0]) >= 0 && func() bool {
-		for _, k := range keys {
-			if indexOfName(nb.names, k) < 0 || indexOfName(pb.names, k) < 0 {
-				return false
-			}
-		}
-		return true
-	}():
-		for _, k := range keys {
-			pk = append(pk, indexOfName(pb.names, k))
-			nk = append(nk, indexOfName(nb.names, k))
-		}
+		// One line on each side: the same one.
 	default:
 		cols := len(nb.starts)
 		if words {
@@ -373,7 +348,7 @@ func compareText(path, previous, next string) comparison {
 			for i := 0; i < k; i++ {
 				nk = append(nk, i)
 				if header {
-					pk = append(pk, indexOfName(pb.names, nb.names[i]))
+					pk = append(pk, slices.Index(pb.names, nb.names[i]))
 				} else {
 					pk = append(pk, i)
 				}
@@ -420,7 +395,7 @@ func compareCells(c *comparison, prev, next wRow, pNames, nNames []string, heade
 	for j, cell := range next.cells {
 		i := j
 		if header {
-			i = indexOfName(pNames, nNames[j])
+			i = slices.Index(pNames, nNames[j])
 		}
 		old := ""
 		if i >= 0 && i < len(prev.cells) {

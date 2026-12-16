@@ -124,6 +124,13 @@ func TestWatchDiffSingleLine(t *testing.T) {
 		[]string{"43"}, 1, 0)
 }
 
+// TestWatchDiffSingleLineReplaced checks that the only line giving way to
+// another one is a new line, not the same one with another name.
+func TestWatchDiffSingleLineReplaced(t *testing.T) {
+	h := []string{"index", "docs"}
+	checkDiff(t, "_cat/indices?v", catText(h, []string{"a", "1"}), catText(h, []string{"b", "1"}), []string{"b 1"}, 1, 1)
+}
+
 func TestWatchDiffEmptyAndFilled(t *testing.T) {
 	filled := catText([]string{"index", "docs"}, []string{"a", "1"}, []string{"b", "2"})
 	checkDiff(t, "_cat/indices?v", "", filled, []string{"a 1", "b 2"}, 2, 0)
@@ -177,4 +184,18 @@ func TestWatchDiffManyLines(t *testing.T) {
 	if c.changed != 10000 || c.gone != 0 || len(c.marks) != 10000 {
 		t.Errorf("changed %d gone %d marks %d", c.changed, c.gone, len(c.marks))
 	}
+}
+
+// TestWatchDiffRealLayout uses the layout of a cluster's answer: numbers to
+// the right, cells left blank in the middle of a line.
+func TestWatchDiffRealLayout(t *testing.T) {
+	prev := "index  shard prirep state        docs  store ip        node\n" +
+		"logs-a 0     p      STARTED      1204  1.1mb 10.0.0.1  es-data-1\n" +
+		"logs-a 0     r      UNASSIGNED                         \n" +
+		"logs-b 0     p      STARTED         8   64kb 10.0.0.2  es-data-2\n"
+	next := "index  shard prirep state         docs  store ip        node\n" +
+		"logs-a 0     p      STARTED       1204  1.1mb 10.0.0.1  es-data-1\n" +
+		"logs-a 0     r      INITIALIZING              10.0.0.2  es-data-2\n" +
+		"logs-b 0     p      STARTED         10   64kb 10.0.0.2  es-data-2\n"
+	checkDiff(t, "_cat/shards?v", prev, next, []string{"INITIALIZING", "10.0.0.2", "es-data-2", "10"}, 4, 0)
 }

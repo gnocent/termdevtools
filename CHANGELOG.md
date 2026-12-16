@@ -2,6 +2,32 @@
 
 # Changelog
 
+## Unreleased — 0.9.2 (beta)
+
+**In one sentence**: `Tab` completes the real names of the cluster's indices, aliases and data streams, then the endpoints of an index.
+
+### What's new
+
+- **`Tab` completes the cluster's own names**: `GET lo` then `Tab` offers the indices, aliases and data streams starting with `lo`, open or closed; after a comma too (`GET logs-a,lo`), and after an endpoint that takes a name last (`_cat/shards/lo`, `_cluster/health/lo`, `_data_stream/lo`...). The names are asked from the cluster each time, so none is outdated; hidden ones and those starting with `.` are offered only once you have typed the `.`.
+- **`Tab` completes the endpoints of an index**: `GET logs/_se` offers `_search`, `_settings`..., also after a pattern, a list or a variable (`logs-*/`, `${index}/`). The list is built in, selected for the cluster's version.
+- **`{index}` in your own `endpoints.txt`**: `{index}/_my_endpoint` is offered after a name, `_my/path/{index}` completes a name in its place.
+
+### Fixes
+
+- **The timer of a running request no longer stops** when a completion is made meanwhile.
+
+### Before upgrading from 0.9.1
+
+- **Nothing to do**: the shortcuts, the configuration and the saved files don't change. `Tab` on a path that doesn't start with `_` now sends a small `GET` to the cluster (`_resolve/index`); on an empty path or one starting with `_`, nothing more than before.
+- An `endpoints.txt` written by `--export-defaults` with this version holds `{index}` lines that earlier versions would offer as they are.
+
+### Known limits
+
+- Not completed yet: field names in a request's body, names inside a body, node, repository and snapshot names, indices of a remote cluster (`cluster:index`).
+- At most 500 names are listed: beyond that, type more. Names outside ASCII are not offered.
+- Upper and lower case count in a name, unlike in an endpoint.
+- Not checked on Elasticsearch 8.0.1 nor OpenSearch 2.0.1: their containers don't start on the machine used for the tests.
+
 ## 0.9.1 (beta) — December 2026
 
 **In one sentence**: `F12` opens the requests in your own editor, `Ctrl+U` deletes a line, and the binaries are built with Go 1.27.5.

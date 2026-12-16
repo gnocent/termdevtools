@@ -97,6 +97,12 @@ type Strings struct {
 	WatchLabel       string
 	ErrWatchWriteFmt string // "%s", "%s" — the method and path refused
 	ErrWatchInterval string
+	// Status line of a pass: "%s" is the result (StatusResultFmt).
+	WatchFirstFmt   string // "%s"
+	WatchChangesFmt string // "%s", "%d", "%d" — changes, then what disappeared
+	WatchSameFmt    string // "%s"
+	WatchTooBigFmt  string // "%s"
+	WatchStoppedFmt string // "%d" — successful passes
 
 	// Status bar (statusbar.go)
 	StatusClusterCaption string // caption in front of the URL when the cluster's product isn't known
@@ -274,6 +280,11 @@ var fr = Strings{
 	WatchLabel:       "Rejouer toutes les (secondes) : ",
 	ErrWatchWriteFmt: "suivi refusé : %s %s écrit sur le cluster",
 	ErrWatchInterval: "intervalle attendu : un nombre entier de 1 à 3600",
+	WatchFirstFmt:    "%s — Echap : arrêter le suivi",
+	WatchChangesFmt:  "%s — changements : %d, disparus : %d — Echap : arrêter le suivi",
+	WatchSameFmt:     "%s — aucun changement — Echap : arrêter le suivi",
+	WatchTooBigFmt:   "%s — trop gros pour comparer — Echap : arrêter le suivi",
+	WatchStoppedFmt:  "suivi arrêté après %d passage(s)",
 
 	StatusClusterCaption: "Cluster",
 	StatusIdle:           "prêt",
@@ -481,6 +492,11 @@ var en = Strings{
 	WatchLabel:       "Replay every (seconds): ",
 	ErrWatchWriteFmt: "watch refused: %s %s writes to the cluster",
 	ErrWatchInterval: "interval expected: a whole number from 1 to 3600",
+	WatchFirstFmt:    "%s — Esc: stop watching",
+	WatchChangesFmt:  "%s — changes: %d, gone: %d — Esc: stop watching",
+	WatchSameFmt:     "%s — no change — Esc: stop watching",
+	WatchTooBigFmt:   "%s — too big to compare — Esc: stop watching",
+	WatchStoppedFmt:  "watch stopped after %d run(s)",
 
 	StatusClusterCaption: "Cluster",
 	StatusIdle:           "ready",

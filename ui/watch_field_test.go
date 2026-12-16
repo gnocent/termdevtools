@@ -92,6 +92,8 @@ func TestWatchFieldValidatesAndRemembersInterval(t *testing.T) {
 	}
 	eventually(t, "the request", func() bool { return len(server.received()) == 1 })
 
+	// The watch started above runs: Ctrl+R stops it before it asks again.
+	ctrlR(t, app, screen, "GET _cat/health")
 	ctrlR(t, app, screen, "GET _cat/health")
 	if got := watchFieldText(app); got != "2" {
 		t.Errorf("second time: expected 2, got %q", got)

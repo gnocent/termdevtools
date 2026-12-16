@@ -126,10 +126,15 @@ type App struct {
 	result *ResultView
 	status *StatusBar
 
-	root       *tview.Flex
-	mainFlex   *tview.Flex
-	searchBar  *tview.InputField
-	watch      *watchPrompt
+	root      *tview.Flex
+	mainFlex  *tview.Flex
+	searchBar *tview.InputField
+	watch     *watchPrompt
+	// watching is the watch in progress, nil when there is none.
+	watching *watchRun
+	// watchUnit is what one second of the watch interval lasts: a field so
+	// that tests can shorten it.
+	watchUnit  time.Duration
 	leftWeight int
 
 	completionList        *tview.List
@@ -193,6 +198,7 @@ func NewApp(tapp *tview.Application, cr ConnectResult, cfg *config.Config, paths
 		cfg:              cfg,
 		timeout:          time.Duration(cfg.DefaultTimeoutSeconds) * time.Second,
 		namesTimeout:     nameTimeout,
+		watchUnit:        time.Second,
 		exportsDir:       paths.Exports,
 		msgs:             msgs,
 		editor:           NewEditor(msgs),
@@ -533,6 +539,9 @@ func (a *App) handleGlobalKeys(event *tcell.EventKey) *tcell.EventKey {
 	}
 
 	switch {
+	case event.Key() == tcell.KeyEscape && a.watching != nil:
+		a.stopWatch(true)
+		return nil
 	case event.Key() == tcell.KeyEscape && a.running != nil:
 		// Only once nothing else above has taken Esc: closing a popup or the
 		// search bar never abandons a request.
@@ -544,7 +553,9 @@ func (a *App) handleGlobalKeys(event *tcell.EventKey) *tcell.EventKey {
 		}
 		return nil
 	case event.Key() == tcell.KeyCtrlR:
-		if a.focusedIsEditor {
+		if a.watching != nil {
+			a.stopWatch(true)
+		} else if a.focusedIsEditor {
 			a.openWatch()
 		}
 		return nil
@@ -877,6 +888,7 @@ func (a *App) currentRequest() (method, path string, body []byte, ok bool) {
 }
 
 func (a *App) executeCurrent() {
+	a.stopWatch(false)
 	method, path, body, ok := a.currentRequest()
 	if !ok {
 		return
@@ -916,6 +928,7 @@ const elapsedTick = time.Second
 // send executes a request ready to go — the one under the cursor, variables
 // substituted, body validated — and displays its result.
 func (a *App) send(method, path string, body []byte) {
+	a.stopWatch(false)
 	a.status.SetRunning()
 	a.launch(method, path, body, func(result *esclient.Result, err error) func() {
 		// Indenting and colorizing a large response takes time: done here,
@@ -930,17 +943,22 @@ func (a *App) send(method, path string, body []byte) {
 			if a.host != nil {
 				a.host.answered(a)
 			}
-			// A new result: its search starts from the top again.
-			a.resultSearchLine = -1
-			if err != nil {
-				a.status.SetError(err.Error())
-				a.result.ShowError(method, path, err.Error())
-				return
-			}
-			a.status.SetResult(result.StatusCode, result.Duration)
-			a.result.display(rendered)
+			a.showAnswer(method, path, result, err, rendered)
 		}
 	})
+}
+
+// showAnswer displays an answer as a new result: its search starts from the
+// top again.
+func (a *App) showAnswer(method, path string, result *esclient.Result, err error, rendered renderedResult) {
+	a.resultSearchLine = -1
+	if err != nil {
+		a.status.SetError(err.Error())
+		a.result.ShowError(method, path, err.Error())
+		return
+	}
+	a.status.SetResult(result.StatusCode, result.Duration)
+	a.result.display(rendered)
 }
 
 // launch sends the request in the background. prepare runs in the request's

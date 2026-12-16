@@ -225,12 +225,37 @@ func controlCharacterLine(data []byte) int {
 	return 0
 }
 
-// Endpoints returns the completion candidates that apply to t.
+// Endpoints returns the completion candidates that apply to t, except those
+// that take an index name (see IndexEndpoints and NamePaths).
 func (c *Catalog) Endpoints(t Target) []string {
 	var paths []string
 	for _, e := range c.endpoints {
-		if e.Constraint.Matches(t) {
+		if !strings.Contains(e.Path, indexSlot) && e.Constraint.Matches(t) {
 			paths = append(paths, e.Path)
+		}
+	}
+	return paths
+}
+
+// IndexEndpoints returns what can follow an index name on t: the "_search" of
+// "my-index/_search".
+func (c *Catalog) IndexEndpoints(t Target) []string {
+	var paths []string
+	for _, e := range c.endpoints {
+		if rest, ok := strings.CutPrefix(e.Path, indexSlot+"/"); ok && e.Constraint.Matches(t) {
+			paths = append(paths, rest)
+		}
+	}
+	return paths
+}
+
+// NamePaths returns the paths on t whose last segment is an index name, up to
+// that segment: "_cat/shards" for "_cat/shards/my-index".
+func (c *Catalog) NamePaths(t Target) []string {
+	var paths []string
+	for _, e := range c.endpoints {
+		if prefix, ok := strings.CutSuffix(e.Path, "/"+indexSlot); ok && e.Constraint.Matches(t) {
+			paths = append(paths, prefix)
 		}
 	}
 	return paths

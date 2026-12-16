@@ -264,3 +264,49 @@ func TestParseCatHelpKeepsOnlyColumnNames(t *testing.T) {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}
 }
+
+func TestIndexSlotEndpoints(t *testing.T) {
+	userDir := t.TempDir()
+	data := "_plain\n" +
+		"{index}/_search\n" +
+		"/{index}/_cache/clear @es\n" +
+		"{index}/_only_os @opensearch\n" +
+		"_cat/shards/{index}?v\n" +
+		"/_cluster/health/{index} @es >=8\n" +
+		"_x/{index}/_y\n" +
+		"a{index}\n" +
+		"{index}/_a/{index}\n" +
+		"{index}\n" +
+		"{index}/\n"
+	if err := os.WriteFile(filepath.Join(userDir, endpointsFile), []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c := Load(Sources{UserDir: userDir})
+
+	// Lines 7 to 11 misplace the slot: reported, and skipped.
+	if len(c.Problems) != 5 {
+		t.Fatalf("expected 5 problems, got %v", c.Problems)
+	}
+	for i, p := range c.Problems {
+		if p.Line != 7+i || !strings.Contains(p.Message, "{index}") {
+			t.Errorf("problem %d: %v", i, p)
+		}
+	}
+
+	onES, onOS := es("9.5.4"), opensearch("2.19.6")
+	if got := strings.Join(c.Endpoints(onES), "\n"); strings.Contains(got, "{index}") || !strings.Contains(got, "_plain") {
+		t.Errorf("Endpoints must keep plain lines only, got %q", got)
+	}
+	if got, want := c.IndexEndpoints(onES), []string{"_search", "_cache/clear"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("IndexEndpoints(es) = %v, want %v", got, want)
+	}
+	if got, want := c.IndexEndpoints(onOS), []string{"_search", "_only_os"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("IndexEndpoints(os) = %v, want %v", got, want)
+	}
+	if got, want := c.NamePaths(onES), []string{"_cat/shards", "_cluster/health"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("NamePaths(es) = %v, want %v", got, want)
+	}
+	if got, want := c.NamePaths(onOS), []string{"_cat/shards"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("NamePaths(os) = %v, want %v", got, want)
+	}
+}

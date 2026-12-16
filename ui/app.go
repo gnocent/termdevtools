@@ -1138,8 +1138,13 @@ func (a *App) tryCompletion() bool {
 	site.typed = typed
 	if kind != completeEndpoint && !strings.HasPrefix(prefix, "_") && !strings.Contains(prefix, ",") {
 		// Lines of the team's endpoints.txt ("logs-app/_search") replace
-		// the whole text typed.
-		site.team = matchPrefix(strings.TrimSuffix(prefix, "/"), a.endpoints)
+		// the whole text typed. The "/" ending the index itself ("logs/")
+		// counts: without it, "logs-app/_search" would match too.
+		whole := prefix
+		if typed != "" {
+			whole = strings.TrimSuffix(prefix, "/")
+		}
+		site.team = matchPrefix(whole, a.endpoints)
 	}
 	switch kind {
 	case completeIndexEndpoint:
@@ -1412,7 +1417,10 @@ func (a *App) catColumnsResponse(command string) func(*esclient.Result, error) {
 func (a *App) offerCompletions(start, end int, matches []string) {
 	switch len(matches) {
 	case 0:
-		a.status.SetError(a.msgs.ErrNoCompletion)
+		// As warnUnlessRunning: a request in progress keeps its counter.
+		if a.running == nil {
+			a.status.SetError(a.msgs.ErrNoCompletion)
+		}
 	case 1:
 		a.editor.ApplyCompletion(start, end, matches[0])
 		a.clearStatus()

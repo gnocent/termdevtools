@@ -57,14 +57,15 @@ func afterLastComma(s string) string {
 
 // validNamePrefix reports whether typed can be sent as the start of a name:
 // ASCII letters and digits and . _ - + @ = ~ only, not starting with - or +
-// (which include or exclude names in a list). The empty start is valid.
+// (which include or exclude names in a list) nor with _ (no name does). The
+// empty start is valid.
 func validNamePrefix(typed string) bool {
 	for i := 0; i < len(typed); i++ {
 		c := typed[i]
 		switch {
 		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9':
-		case c == '.' || c == '_' || c == '@' || c == '=' || c == '~':
-		case (c == '-' || c == '+') && i > 0:
+		case c == '.' || c == '@' || c == '=' || c == '~':
+		case (c == '-' || c == '+' || c == '_') && i > 0:
 		default:
 			return false
 		}

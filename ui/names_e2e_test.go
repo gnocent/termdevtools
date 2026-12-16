@@ -55,17 +55,13 @@ func (s *namesServer) requestCount() int {
 	return len(s.requests)
 }
 
-// nameEndpoints is what the built-in endpoints will bring once generated:
-// endpoints taking an index. teamLine is a team's line starting with a name.
-const (
-	nameEndpoints = "{index}/_search\n{index}/_settings\n_cat/shards/{index}?v\n_cluster/health/{index}\n"
-	teamLine      = "logs-app/_search?size=1\n"
-)
+// teamLine is a team's line starting with a name.
+const teamLine = "logs-app/_search?size=1\n"
 
 func newNamesApp(t *testing.T, srv *namesServer, extra ...string) (*App, tcell.SimulationScreen) {
 	t.Helper()
 	userDir := t.TempDir()
-	writeReferenceFile(t, userDir, "endpoints.txt", nameEndpoints+strings.Join(extra, ""))
+	writeReferenceFile(t, userDir, "endpoints.txt", strings.Join(extra, ""))
 	return newTestAppWith(t, testAppOptions{clusterURL: srv.URL, reference: refdata.Sources{UserDir: userDir}})
 }
 
@@ -95,6 +91,8 @@ func TestNamesCompleteAfterLastComma(t *testing.T) {
 
 	complete(t, screen, "GET logs-a,logs-c")
 	eventually(t, "the name to complete", func() bool { return editorText(app) == "GET logs-a,logs-closed" })
+	srv.mu.Lock()
+	defer srv.mu.Unlock()
 	if len(srv.requests) != 1 || !strings.HasPrefix(srv.requests[0], "/_resolve/index/logs-c*") {
 		t.Errorf("expected one request for logs-c*, got %v", srv.requests)
 	}
@@ -118,8 +116,8 @@ func TestNamesIndexEndpointsAndCatNames(t *testing.T) {
 	srv := newNamesServer(t, 200, "logs-a", "logs-closed")
 	app, screen := newNamesApp(t, srv)
 
-	complete(t, screen, "GET logs-a/_sea")
-	eventually(t, "the index endpoint", func() bool { return editorText(app) == "GET logs-a/_search" })
+	complete(t, screen, "GET logs-a/_sett")
+	eventually(t, "the index endpoint", func() bool { return editorText(app) == "GET logs-a/_settings" })
 	if n := srv.requestCount(); n != 0 {
 		t.Errorf("an index endpoint needs no request, got %d", n)
 	}
@@ -132,7 +130,7 @@ func TestNamesIndexEndpointsAndCatNames(t *testing.T) {
 	waitForDraw(t, screen)
 	screen.InjectKey(tcell.KeyTab, 0, tcell.ModNone)
 	eventually(t, "the name in the _cat path", func() bool {
-		return editorText(app) == "GET logs-a/_search\nGET _cat/shards/logs-closed?s=index"
+		return editorText(app) == "GET logs-a/_settings\nGET _cat/shards/logs-closed?s=index"
 	})
 }
 
@@ -158,6 +156,30 @@ func TestNamesAndTeamLinesTogether(t *testing.T) {
 	eventually(t, "the list", func() bool { return completionCount(app) == 3 })
 	if got := strings.Join(completionItems(app), " "); got != "logs-a logs-app logs-app/_search?size=1" {
 		t.Errorf("unexpected candidates %q", got)
+	}
+}
+
+// A team's line about another index is not offered once the "/" ends the name.
+func TestNamesSlashExcludesOtherIndexTeamLines(t *testing.T) {
+	srv := newNamesServer(t, 200)
+	app, screen := newNamesApp(t, srv, teamLine)
+
+	complete(t, screen, "GET logs/")
+	eventually(t, "the list", func() bool { return completionCount(app) > 2 })
+	if got := strings.Join(completionItems(app), " "); !strings.Contains(got, "_settings") || strings.Contains(got, "logs-app") {
+		t.Errorf("unexpected candidates %q", got)
+	}
+}
+
+// No name starts with "_": nothing is asked after a comma either.
+func TestNamesNoRequestForUnderscore(t *testing.T) {
+	srv := newNamesServer(t, 200, "logs-a")
+	app, screen := newNamesApp(t, srv)
+
+	complete(t, screen, "GET logs-a,_al")
+	eventually(t, "no completion", func() bool { return strings.Contains(statusText(app), app.msgs.ErrNoCompletion) })
+	if n := srv.requestCount(); n != 0 {
+		t.Errorf("expected no request, got %d", n)
 	}
 }
 

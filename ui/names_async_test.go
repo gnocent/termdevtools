@@ -256,6 +256,8 @@ func TestNamesLeaveCtrlECounterAlone(t *testing.T) {
 		{"list during", []string{"logs-a", "logs-b"}, 0, false, "GET lo", 2},
 		{"single before", []string{"logs-a"}, 0, true, "GET logs-a", 0},
 		{"single during", []string{"logs-a"}, 0, false, "GET logs-a", 0},
+		{"no match before", nil, 0, true, "GET lo", 0},
+		{"no match during", nil, 0, false, "GET lo", 0},
 		{"failure before", nil, http.StatusForbidden, true, "GET lo", 0},
 		{"failure during", nil, http.StatusForbidden, false, "GET lo", 0},
 	}
@@ -283,6 +285,9 @@ func TestNamesLeaveCtrlECounterAlone(t *testing.T) {
 			counterRuns(t, app)
 			if strings.Contains(statusText(app), app.msgs.WarnNamesUnavailable) {
 				t.Errorf("the failure's warning covered the counter: %q", statusText(app))
+			}
+			if strings.Contains(statusText(app), app.msgs.ErrNoCompletion) {
+				t.Errorf("\"no completion\" covered the counter: %q", statusText(app))
 			}
 			g.releaseOther()
 			eventually(t, "the bar to be released", func() bool { return !waiting(app) })

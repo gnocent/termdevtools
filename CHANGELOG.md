@@ -17,7 +17,7 @@
 
 ### Checks
 
-- `go vet` and `go test ./...` pass on Linux.
+- `go vet` and `go test ./...` pass on Windows and Linux. **The tests did not run on macOS for this version**: GitHub had no macOS machine available. The macOS binary is built and `go vet` passes for it, nothing more.
 - The whole interface against real clusters: Elasticsearch 7.17.29 and 9.5.4, OpenSearch 2.11.1 and 3.9.0 — an index created while `_cat/indices` is watched, a document indexed while its count is.
 - The columns that identify a line of each `_cat` command checked against the answers of Elasticsearch 9.5.4 and OpenSearch 3.9.0.
 - A cluster slower than the interval, a failed run, a refused account, two clusters open: checked against a stand-in server.

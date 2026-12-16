@@ -17,7 +17,7 @@
 
 ### Vérifications
 
-- `go vet` et `go test ./...` passent sous Linux.
+- `go vet` et `go test ./...` passent sous Windows et Linux. **Les tests n'ont pas tourné sous macOS pour cette version** : GitHub n'avait pas de machine macOS disponible. Le binaire macOS est compilé et `go vet` passe pour lui, rien de plus.
 - Toute l'interface avec de vrais clusters : Elasticsearch 7.17.29 et 9.5.4, OpenSearch 2.11.1 et 3.9.0 — un index créé pendant le suivi de `_cat/indices`, un document indexé pendant celui de son décompte.
 - Les colonnes qui identifient une ligne de chaque commande `_cat` contrôlées sur les réponses d'Elasticsearch 9.5.4 et d'OpenSearch 3.9.0.
 - Un cluster plus lent que l'intervalle, un passage en échec, un compte refusé, deux clusters ouverts : vérifiés avec un serveur de substitution.

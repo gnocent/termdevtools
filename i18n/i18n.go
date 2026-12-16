@@ -329,7 +329,8 @@ doute, préférez Ctrl+E, Alt+←/→, F5/F6 et Tab/F10.[white]
   [aqua]Echap[white]            Abandonner la requête en cours
   [aqua]F8[white]               Catalogue de recettes : requêtes prêtes à l'emploi,
                      choisies selon la version du cluster (taper pour filtrer)
-  [aqua]Tab/F10[white]          Compléter un endpoint ou une colonne _cat en cours de frappe
+  [aqua]Tab/F10[white]          Compléter en cours de frappe : endpoint, nom d'index, d'alias ou
+                     de data stream, colonne _cat
                      (aussi : Ctrl+Espace)
   [aqua]Ctrl+←/→[white]         Changer de panneau
                      (aussi : Alt+←/→, Option+←/→ sur macOS)
@@ -530,7 +531,8 @@ Ctrl+E, Alt+←/→, F5/F6, and Tab/F10.[white]
   [aqua]Esc[white]              Abandon the request in progress
   [aqua]F8[white]               Recipe catalog: ready-made requests, selected for the
                      cluster's version (type to filter)
-  [aqua]Tab/F10[white]          Complete an endpoint or a _cat column while typing
+  [aqua]Tab/F10[white]          Complete while typing: an endpoint, an index, alias or data
+                     stream name, a _cat column
                      (also: Ctrl+Space)
   [aqua]Ctrl+←/→[white]         Switch panel
                      (also: Alt+←/→, Option+←/→ on macOS)

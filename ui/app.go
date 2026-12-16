@@ -845,33 +845,43 @@ func (a *App) handleSearchDone(key tcell.Key) {
 	}
 }
 
-func (a *App) executeCurrent() {
+// currentRequest reads the request under the cursor — variables substituted,
+// body validated. On failure the error is on the status bar and ok is false.
+func (a *App) currentRequest() (method, path string, body []byte, ok bool) {
 	req, err := parser.RequestAtLine(a.editor.Text(), a.editor.CursorLine())
 	if err != nil {
 		a.status.SetError(err.Error())
-		return
+		return "", "", nil, false
 	}
-	path, body, err := a.resolveRequest(req)
+	path, body, err = a.resolveRequest(req)
 	if err != nil {
 		a.status.SetError(err.Error())
-		return
+		return "", "", nil, false
 	}
 	if err := parser.ValidateBody(body); err != nil {
 		a.status.SetError(err.Error())
+		return "", "", nil, false
+	}
+	return req.Method, path, body, true
+}
+
+func (a *App) executeCurrent() {
+	method, path, body, ok := a.currentRequest()
+	if !ok {
 		return
 	}
 	// Checked last: a request refused for another reason is never confirmed.
-	if !esclient.IsRead(req.Method, path) {
+	if !esclient.IsRead(method, path) {
 		switch a.protection {
 		case config.ProtectionReadOnly:
-			a.status.SetError(fmt.Sprintf(a.msgs.ErrReadOnlyWriteFmt, req.Method, path))
+			a.status.SetError(fmt.Sprintf(a.msgs.ErrReadOnlyWriteFmt, method, path))
 			return
 		case config.ProtectionConfirm:
-			a.confirmWrite(req.Method, path, body)
+			a.confirmWrite(method, path, body)
 			return
 		}
 	}
-	a.send(req.Method, path, body)
+	a.send(method, path, body)
 }
 
 // runningRequest is a request sent whose answer is awaited (App.running).
@@ -895,41 +905,15 @@ const elapsedTick = time.Second
 // send executes a request ready to go — the one under the cursor, variables
 // substituted, body validated — and displays its result.
 func (a *App) send(method, path string, body []byte) {
-	// A read still in flight is cancelled: its answer would no longer be
-	// displayed, and a heavy search would keep loading the cluster. A write
-	// is left to finish — cut short, no one could tell whether it went
-	// through (a _reindex followed by a _cat/tasks to watch it, typically).
-	if a.running != nil && a.running.read {
-		a.running.cancel()
-	}
 	a.status.SetRunning()
-	a.execution++
-	execution := a.execution
-	ctx, cancel := context.WithTimeout(context.Background(), a.timeout)
-	req := &runningRequest{cancel: cancel, started: time.Now(), read: esclient.IsRead(method, path), status: a.status.Version()}
-	a.running = req
-	go a.showElapsed(ctx, req)
-
-	go func() {
-		defer cancel()
-		result, err := a.client.Execute(ctx, method, path, body)
+	a.launch(method, path, body, func(result *esclient.Result, err error) func() {
 		// Indenting and colorizing a large response takes time: done here,
 		// not in the interface's goroutine, which it would freeze.
 		var rendered renderedResult
 		if err == nil {
 			rendered = renderResult(method, path, result.Headers, result.Body)
 		}
-
-		a.tapp.QueueUpdateDraw(func() {
-			if a.running == req {
-				a.running = nil
-			}
-			if execution != a.execution || req.abandoned {
-				// Another request was sent since: its answer is the one
-				// expected, whichever arrives first. Or this one was
-				// abandoned (Esc), which the status bar already says.
-				return
-			}
+		return func() {
 			// Off screen too, the answer lands in this App's own panels; the
 			// cluster on screen says it came.
 			if a.host != nil {
@@ -944,6 +928,46 @@ func (a *App) send(method, path string, body []byte) {
 			}
 			a.status.SetResult(result.StatusCode, result.Duration)
 			a.result.display(rendered)
+		}
+	})
+}
+
+// launch sends the request in the background. prepare runs in the request's
+// goroutine, once the answer is in (formatting a large one), and returns the
+// function that displays it: run in the interface's goroutine, only if this
+// answer is still the one expected (neither replaced nor abandoned). The
+// status bar's message at the call is the one the elapsed time replaces.
+func (a *App) launch(method, path string, body []byte, prepare func(*esclient.Result, error) func()) {
+	// A read still in flight is cancelled: its answer would no longer be
+	// displayed, and a heavy search would keep loading the cluster. A write
+	// is left to finish — cut short, no one could tell whether it went
+	// through (a _reindex followed by a _cat/tasks to watch it, typically).
+	if a.running != nil && a.running.read {
+		a.running.cancel()
+	}
+	a.execution++
+	execution := a.execution
+	ctx, cancel := context.WithTimeout(context.Background(), a.timeout)
+	req := &runningRequest{cancel: cancel, started: time.Now(), read: esclient.IsRead(method, path), status: a.status.Version()}
+	a.running = req
+	go a.showElapsed(ctx, req)
+
+	go func() {
+		defer cancel()
+		result, err := a.client.Execute(ctx, method, path, body)
+		display := prepare(result, err)
+
+		a.tapp.QueueUpdateDraw(func() {
+			if a.running == req {
+				a.running = nil
+			}
+			if execution != a.execution || req.abandoned {
+				// Another request was sent since: its answer is the one
+				// expected, whichever arrives first. Or this one was
+				// abandoned (Esc), which the status bar already says.
+				return
+			}
+			display()
 		})
 	}()
 }

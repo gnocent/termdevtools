@@ -26,7 +26,7 @@ La vue **DevTools** de Kibana dans un terminal, pour interroger un cluster Elast
 
 ## Démo
 
-<p align="center"><img src="demotermdevtools.gif" alt="Démo animée : connexion à un cluster de production dont le mot de passe est lu dans une variable d'environnement, requête, complétion d'un endpoint et de colonnes _cat, recette du catalogue, recherche reformatée puis fouillée, bascule vers un OpenSearch et retour, puis un DELETE sur le cluster de production arrêté par la confirmation"></p>
+<p align="center"><img src="demotermdevtools.gif" alt="Démo animée : connexion à un cluster de production dont le mot de passe est lu dans une variable d'environnement, requête, complétion d'un endpoint et de colonnes _cat, recette du catalogue, complétion du nom d'un index puis de son endpoint _search, recherche reformatée puis fouillée, bascule vers un OpenSearch et retour, puis un DELETE sur le cluster de production arrêté par la confirmation"></p>
 
 > [!NOTE]
 > **Comment ce projet est fait.** Je ne suis pas développeur : j'écris les spécifications ([SPEC_fr.md](SPEC_fr.md)) et je vérifie le résultat ; le code est écrit par [Claude Code](https://claude.com/claude-code), en *vibe coding* pur, avec parfois l'aide de contributeurs. Ce qui compense : environ 400 tests automatiques, dont l'interface pilotée sur un écran simulé ; une CI sous Linux, Windows et macOS à chaque pull request ; chaque recette exécutée sur onze clusters réels ; une revue de sécurité indépendante avant les versions qui touchent aux secrets ou aux protections (0.7.3, 0.7.4, 0.8.0). C'est une **version bêta**, encore peu utilisée : ce qui a été vérifié, et ce qui ne l'a pas été, est dans [Sécurité](#sécurité).

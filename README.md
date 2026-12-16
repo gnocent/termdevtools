@@ -26,7 +26,7 @@ Kibana's **DevTools** view in a terminal, to query an Elasticsearch or OpenSearc
 
 ## Demo
 
-<p align="center"><img src="demotermdevtools.gif" alt="Animated demo: connecting to a production cluster whose password is read from an environment variable, a request, completing an endpoint and _cat columns, a recipe from the catalog, a search reformatted then searched, switching to an OpenSearch and back, then a DELETE on the production cluster stopped by the confirmation"></p>
+<p align="center"><img src="demotermdevtools.gif" alt="Animated demo: connecting to a production cluster whose password is read from an environment variable, a request, completing an endpoint and _cat columns, a recipe from the catalog, completing the name of an index then its _search endpoint, the search reformatted then searched, switching to an OpenSearch and back, then a DELETE on the production cluster stopped by the confirmation"></p>
 
 > [!NOTE]
 > **How this project is made.** I'm not a developer: I write the specifications ([SPEC.md](SPEC.md)) and check the result; the code is written by [Claude Code](https://claude.com/claude-code), pure *vibe coding*, sometimes with the help of contributors. What makes up for it: about 400 automated tests, including the interface driven on a simulated screen; CI on Linux, Windows and macOS for every pull request; every recipe run against eleven real clusters; an independent security review before the releases that touch secrets or protections (0.7.3, 0.7.4, 0.8.0). This is a **beta**, still used by few people: what was checked, and what wasn't, is in [Security](#security).

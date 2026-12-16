@@ -420,7 +420,7 @@ func TestCompletionLeadingSlashDoesNotDuplicateBuiltin(t *testing.T) {
 func TestCompletionClearsPriorErrorMessage(t *testing.T) {
 	app, screen := newTestApp(t)
 
-	injectText(screen, "GET zzzznomatch")
+	injectText(screen, "GET _zzznomatch")
 	waitForDraw(t, screen)
 	screen.InjectKey(tcell.KeyTab, 0, tcell.ModNone)
 	waitForDraw(t, screen)

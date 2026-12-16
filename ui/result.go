@@ -55,12 +55,10 @@ type renderedResult struct {
 	plain, displayed string
 	isJSON           bool
 
-	// What highlighted needs to rebuild displayed: the request reminder
-	// (colorized, and its length in plain), and the color of a plain body
-	// ("" for the default one).
+	// What highlighted needs to rebuild displayed: the request reminder,
+	// colorized, and its length in plain.
 	header    string
 	headerLen int
-	textColor string
 }
 
 // body is the displayed text without the request reminder and its headers:
@@ -82,13 +80,7 @@ func (res renderedResult) highlighted(marks []mark) renderedResult {
 	if res.isJSON {
 		colorizeJSONMarked(&b, body, marks)
 	} else {
-		if res.textColor != "" {
-			b.WriteString("[" + res.textColor + "]")
-		}
 		writeMarked(&b, body, 0, marks)
-		if res.textColor != "" {
-			b.WriteString("[white]")
-		}
 	}
 	res.displayed = b.String()
 	return res
@@ -282,11 +274,9 @@ func (r *ResultView) refresh(res renderedResult) {
 // request that produced it (see reminderLines) — no headers: a
 // transport-level failure never got a response to have any.
 func (r *ResultView) ShowError(method, path, message string) {
-	header, coloredHeader := requestReminder(method, path, nil), colorizeReminder(method, path, nil)
 	r.display(renderedResult{
-		plain:     header + message,
-		displayed: coloredHeader + "[red]" + tview.Escape(message) + "[white]",
-		header:    coloredHeader, headerLen: len(header), textColor: "red",
+		plain:     requestReminder(method, path, nil) + message,
+		displayed: colorizeReminder(method, path, nil) + "[red]" + tview.Escape(message) + "[white]",
 	})
 }
 

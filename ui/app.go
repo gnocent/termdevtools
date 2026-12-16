@@ -91,8 +91,13 @@ type App struct {
 	indexEndpoints, namePaths []string
 	// nameSeq numbers the requests listing names: only the latest one is
 	// answered, nameCancel aborts it when a newer one replaces it.
-	nameSeq    uint64
-	nameCancel context.CancelFunc
+	// nameVersion is the status line's version when the wait for names
+	// wrote "in progress" there, 0 if it hasn't (nothing waiting, or a Ctrl+E
+	// owns the line).
+	nameSeq      uint64
+	nameCancel   context.CancelFunc
+	nameVersion  int
+	namesTimeout time.Duration
 	// recipes are the ready-made requests that apply to the connected
 	// cluster, in the order the palette (F8) lists them.
 	recipes []refdata.Recipe
@@ -186,6 +191,7 @@ func NewApp(tapp *tview.Application, cr ConnectResult, cfg *config.Config, paths
 		client:           cr.Client,
 		cfg:              cfg,
 		timeout:          time.Duration(cfg.DefaultTimeoutSeconds) * time.Second,
+		namesTimeout:     nameTimeout,
 		exportsDir:       paths.Exports,
 		msgs:             msgs,
 		editor:           NewEditor(msgs),
@@ -352,6 +358,7 @@ func NewApp(tapp *tview.Application, cr ConnectResult, cfg *config.Config, paths
 // load problems, already reported in the status bar (the first one, with a
 // count of the others), for callers that want to say more.
 func (a *App) loadReferenceData() []refdata.Problem {
+	a.cancelNames() // its answer would use the lines being replaced
 	catalog := refdata.Load(a.reference)
 	// Normalize once so custom /_cat commands are recognized for live
 	// column completion too, and duplicate slash spellings collapse.
@@ -1237,13 +1244,15 @@ func (a *App) fetchNames(site nameSite) {
 	}
 	a.nameSeq++
 	seq := a.nameSeq
-	ctx, cancel := context.WithTimeout(context.Background(), nameTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), a.namesTimeout)
 	a.nameCancel = cancel
 
 	// A Ctrl+E request in flight owns the status bar: its counter would stop.
 	waited := a.running == nil
+	a.nameVersion = 0
 	if waited {
 		a.status.SetRunning()
+		a.nameVersion = a.status.Version()
 	}
 	version := a.status.Version()
 	text, cursor := a.editor.Text(), a.editor.CursorOffset()
@@ -1257,6 +1266,7 @@ func (a *App) fetchNames(site nameSite) {
 				return // Replaced: the newer request speaks.
 			}
 			a.nameCancel = nil
+			a.nameVersion = 0
 			// Only the line this request wrote is cleared, not a more
 			// recent message (see catColumnsResponse).
 			release := func() {
@@ -1277,19 +1287,53 @@ func (a *App) fetchNames(site nameSite) {
 			}
 			if err != nil {
 				if len(site.team) == 0 {
-					a.status.SetWarning(a.msgs.WarnNamesUnavailable)
+					a.warnUnlessRunning(a.msgs.WarnNamesUnavailable)
 					return
 				}
 				a.offerAt(site, nil, false)
-				a.status.SetWarning(a.msgs.WarnNamesUnavailable)
+				a.warnUnlessRunning(a.msgs.WarnNamesUnavailable)
 				return
 			}
 			a.offerAt(site, names, false)
 			if truncated {
-				a.status.SetWarning(fmt.Sprintf(a.msgs.WarnNamesTruncatedFmt, maxResolvedNames))
+				a.warnUnlessRunning(fmt.Sprintf(a.msgs.WarnNamesTruncatedFmt, maxResolvedNames))
 			}
 		})
 	}()
+}
+
+// cancelNames drops the request listing names, if any: its answer is ignored
+// and the line it wrote "in progress" on is cleared.
+func (a *App) cancelNames() {
+	if a.nameCancel != nil {
+		a.nameCancel()
+		a.nameCancel = nil
+	}
+	a.nameSeq++
+	if a.nameVersion != 0 && a.status != nil && a.status.Version() == a.nameVersion {
+		a.status.SetIdle()
+	}
+	a.nameVersion = 0
+}
+
+// warnUnlessRunning warns, except while a Ctrl+E request is in progress: its
+// counter owns the status line.
+func (a *App) warnUnlessRunning(message string) {
+	if a.running == nil {
+		a.status.SetWarning(message)
+	}
+}
+
+// clearStatus clears the status line, or puts back the counter of the
+// request in progress, which it would otherwise stop.
+func (a *App) clearStatus() {
+	req := a.running
+	if req == nil {
+		a.status.SetIdle()
+		return
+	}
+	a.status.SetRunningFor(time.Since(req.started))
+	req.status = a.status.Version()
 }
 
 // catHelpTimeout bounds the wait for a _cat command's column list: the
@@ -1371,12 +1415,12 @@ func (a *App) offerCompletions(start, end int, matches []string) {
 		a.status.SetError(a.msgs.ErrNoCompletion)
 	case 1:
 		a.editor.ApplyCompletion(start, end, matches[0])
-		a.status.SetIdle()
+		a.clearStatus()
 	default:
 		// Clear any earlier error (e.g. a previous Tab/F10 press that found
 		// no completion) before showing the list — otherwise it stays
 		// displayed, in red, behind/around a completion that did work.
-		a.status.SetIdle()
+		a.clearStatus()
 		a.openCompletion(start, end, a.editor.CursorOffset(), matches)
 	}
 }

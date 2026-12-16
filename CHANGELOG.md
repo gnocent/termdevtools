@@ -2,7 +2,7 @@
 
 # Changelog
 
-## Unreleased — 0.9.2 (beta)
+## 0.9.2 (beta) — December 2026
 
 **In one sentence**: `Tab` completes the real names of the cluster's indices, aliases and data streams, then the endpoints of an index.
 

@@ -2,7 +2,7 @@
 
 # Journal des versions
 
-## Non publié — 0.9.2 (bêta)
+## 0.9.2 (bêta) — décembre 2026
 
 **En une phrase** : `Tab` complète les vrais noms d'index, d'alias et de data streams du cluster, puis les endpoints d'un index.
 

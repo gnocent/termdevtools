@@ -86,11 +86,12 @@ type Strings struct {
 	ErrCertDirNotFoundFmt     string // "the %s directory doesn't exist"
 
 	// Main layout (app.go, editor.go, result.go)
-	EditorTitle     string
-	ResultTitle     string
-	CompletionTitle string
-	HelpViewTitle   string
-	SearchLabel     string
+	EditorTitle         string
+	ResultTitle         string
+	ResultWatchTitleFmt string // "%d", "%s" — seconds between runs, time of the last one
+	CompletionTitle     string
+	HelpViewTitle       string
+	SearchLabel         string
 
 	// Status bar (statusbar.go)
 	StatusClusterCaption string // caption in front of the URL when the cluster's product isn't known
@@ -258,11 +259,12 @@ var fr = Strings{
 	ErrNoCertFilesInDirFmt:    "aucun fichier dans %s",
 	ErrCertDirNotFoundFmt:     "le dossier %s n'existe pas",
 
-	EditorTitle:     " Requêtes ",
-	ResultTitle:     " Résultat ",
-	CompletionTitle: " Compléter (Entrée, Echap pour annuler) ",
-	HelpViewTitle:   " Aide (Echap pour fermer) ",
-	SearchLabel:     "Rechercher : ",
+	EditorTitle:         " Requêtes ",
+	ResultTitle:         " Résultat ",
+	ResultWatchTitleFmt: " Résultat — suivi %d s — %s ",
+	CompletionTitle:     " Compléter (Entrée, Echap pour annuler) ",
+	HelpViewTitle:       " Aide (Echap pour fermer) ",
+	SearchLabel:         "Rechercher : ",
 
 	StatusClusterCaption: "Cluster",
 	StatusIdle:           "prêt",
@@ -460,11 +462,12 @@ var en = Strings{
 	ErrNoCertFilesInDirFmt:    "no files in %s",
 	ErrCertDirNotFoundFmt:     "the %s directory doesn't exist",
 
-	EditorTitle:     " Requests ",
-	ResultTitle:     " Result ",
-	CompletionTitle: " Complete (Enter, Esc to cancel) ",
-	HelpViewTitle:   " Help (Esc to close) ",
-	SearchLabel:     "Search: ",
+	EditorTitle:         " Requests ",
+	ResultTitle:         " Result ",
+	ResultWatchTitleFmt: " Result — watch %d s — %s ",
+	CompletionTitle:     " Complete (Enter, Esc to cancel) ",
+	HelpViewTitle:       " Help (Esc to close) ",
+	SearchLabel:         "Search: ",
 
 	StatusClusterCaption: "Cluster",
 	StatusIdle:           "ready",

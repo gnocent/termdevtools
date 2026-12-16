@@ -131,6 +131,8 @@ type Strings struct {
 	// and user's files — refdata package)
 	WarnMoreProblemsFmt   string // "%s (+%d more)" — first problem found in those files, count of the others
 	WarnCatColumnsBuiltIn string // _cat columns offered from the built-in table: the cluster couldn't be asked
+	WarnNamesUnavailable  string // names for completion: the cluster didn't answer, refused or failed
+	WarnNamesTruncatedFmt string // "%d" — more names than the list holds: type more to narrow
 	InfoReloadedFmt       string // F7: "%d variable(s), %d recipe(s), %d endpoint(s)" reloaded
 
 	// Recipe palette (F8, recipes.go)
@@ -297,6 +299,8 @@ var fr = Strings{
 	ErrSavedRequestsUnread:   "requêtes existantes illisibles au démarrage (Ctrl+S pour les remplacer)",
 	WarnMoreProblemsFmt:      "%s (+%d autre(s))",
 	WarnCatColumnsBuiltIn:    "colonnes de la table intégrée (cluster muet)",
+	WarnNamesUnavailable:     "noms indisponibles (cluster muet ou refus)",
+	WarnNamesTruncatedFmt:    "%d premiers noms : précisez le début",
 	InfoReloadedFmt:          "rechargé : %d variable(s), %d recette(s), %d endpoint(s)",
 	RecipeFilterLabel:        "Filtrer : ",
 	RecipesTitleFmt:          "Recettes (%d)",
@@ -496,6 +500,8 @@ var en = Strings{
 	ErrSavedRequestsUnread:   "saved requests could not be read at startup (Ctrl+S to replace them)",
 	WarnMoreProblemsFmt:      "%s (+%d more)",
 	WarnCatColumnsBuiltIn:    "built-in column list (no answer from cluster)",
+	WarnNamesUnavailable:     "names unavailable (no answer or refused)",
+	WarnNamesTruncatedFmt:    "first %d names: type more to narrow",
 	InfoReloadedFmt:          "reloaded: %d variable(s), %d recipe(s), %d endpoint(s)",
 	RecipeFilterLabel:        "Filter: ",
 	RecipesTitleFmt:          "Recipes (%d)",

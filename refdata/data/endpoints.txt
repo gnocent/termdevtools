@@ -6,6 +6,19 @@
 #   _health_report         @es >=8.7
 #   _plugins/_ism/explain  @opensearch
 #
+# {index} stands for an index name, completed from the cluster. It goes in
+# one of two places: first segment, followed by a path (completion offers
+# the endpoint once an index is typed):
+#
+#   {index}/_search
+#
+# or last segment (the name is completed after the path):
+#
+#   _cat/shards/{index}
+#
+# Anywhere else, or twice in a line, the line is rejected. Don't add ?v to a
+# line ending with {index}.
+#
 # No tag: offered everywhere. Lines starting with # and empty lines are
 # ignored. The same format works in your own endpoints.txt (next to the
 # binary for a team, in ~/.config/termdevtools/ for yourself), which adds to
@@ -21,132 +34,197 @@ _aliases
 _analyze
 _bulk
 _cache/clear
+_cat/aliases/{index}
 _cat/aliases?v
 _cat/allocation?v
-_cat/circuit_breaker?v              @es >=9.3
-_cat/cluster_manager?v              @opensearch
-_cat/component_templates?v          @es >=8.2
+_cat/circuit_breaker?v                      @es >=9.3
+_cat/cluster_manager?v                      @opensearch
+_cat/component_templates?v                  @es >=8.2
+_cat/count/{index}
 _cat/count?v
 _cat/fielddata?v
 _cat/health?v
+_cat/indices/{index}
 _cat/indices?v
-_cat/master?v                       @es
-_cat/ml/anomaly_detectors?v         @es
-_cat/ml/data_frame/analytics?v      @es
-_cat/ml/datafeeds?v                 @es
-_cat/ml/trained_models?v            @es
+_cat/master?v                               @es
+_cat/ml/anomaly_detectors?v                 @es
+_cat/ml/data_frame/analytics?v              @es
+_cat/ml/datafeeds?v                         @es
+_cat/ml/trained_models?v                    @es
 _cat/nodeattrs?v
 _cat/nodes?v
 _cat/pending_tasks?v
-_cat/pit_segments/_all?v            @opensearch >=2.4
-_cat/pit_segments?v                 @opensearch >=2.4
+_cat/pit_segments/_all?v                    @opensearch >=2.4
+_cat/pit_segments?v                         @opensearch >=2.4
 _cat/plugins?v
+_cat/recovery/{index}
 _cat/recovery?v
 _cat/repositories?v
-_cat/segment_replication?v          @opensearch >=2.6
+_cat/segment_replication/{index}            @opensearch >=2.6
+_cat/segment_replication?v                  @opensearch >=2.6
+_cat/segments/{index}
 _cat/segments?v
+_cat/shards/{index}
 _cat/shards?v
 _cat/snapshots?v
 _cat/tasks?v
 _cat/templates?v
 _cat/thread_pool?v
-_cat/transforms?v                   @es
+_cat/transforms?v                           @es
 _cluster/allocation/explain
-_cluster/decommission/awareness     @opensearch >=2.11
+_cluster/decommission/awareness             @opensearch >=2.11
 _cluster/health
+_cluster/health/{index}
 _cluster/pending_tasks
 _cluster/reroute
-_cluster/routing/awareness/weights  @opensearch >=2.11
+_cluster/routing/awareness/weights          @opensearch >=2.11
 _cluster/settings
 _cluster/state
+_cluster/state/metadata/{index}
 _cluster/stats
 _cluster/voting_config_exclusions
 _component_template
 _count
 _dangling
 _data_stream
-_data_stream/_modify                @es
+_data_stream/_modify                        @es
 _data_stream/_stats
-_features                           @es
-_features/_reset                    @es
+_data_stream/{index}
+_features                                   @es
+_features/_reset                            @es
 _field_caps
 _flush
 _forcemerge
-_health_report                      @es >=8.7
-_ilm/migrate_to_data_tiers          @es
-_ilm/policy                         @es
-_ilm/start                          @es
-_ilm/status                         @es
-_ilm/stop                           @es
+_health_report                              @es >=8.7
+_ilm/migrate_to_data_tiers                  @es
+_ilm/move/{index}                           @es
+_ilm/policy                                 @es
+_ilm/start                                  @es
+_ilm/status                                 @es
+_ilm/stop                                   @es
 _index_template
 _index_template/_simulate
-_ingest/geoip/database              @es >=8.15
-_ingest/geoip/stats                 @es
-_ingest/ip_location/database        @es >=8.15
+_ingest/geoip/database                      @es >=8.15
+_ingest/geoip/stats                         @es
+_ingest/ip_location/database                @es >=8.15
 _ingest/pipeline
 _ingest/pipeline/_simulate
 _ingest/processor/grok
-_insights/top_queries               @opensearch >=2.19
-_license                            @es
-_license/basic_status               @es
-_license/start_basic                @es
-_license/start_trial                @es
-_license/trial_status               @es
-_lifecycle/stats                    @es >=8.12
-_list/indices?v                     @opensearch >=2.18
-_list/shards?v                      @opensearch >=2.18
+_insights/top_queries                       @opensearch >=2.19
+_license                                    @es
+_license/basic_status                       @es
+_license/start_basic                        @es
+_license/start_trial                        @es
+_license/trial_status                       @es
+_lifecycle/stats                            @es >=8.12
+_list/indices/{index}                       @opensearch >=2.18
+_list/indices?v                             @opensearch >=2.18
+_list/shards/{index}                        @opensearch >=2.18
+_list/shards?v                              @opensearch >=2.18
 _mapping
 _mget
-_migration/deprecations             @es
-_migration/reindex                  @es >=8.18
-_migration/system_features          @es
+_migration/deprecations                     @es
+_migration/reindex                          @es >=8.18
+_migration/system_features                  @es
 _msearch
 _msearch/template
 _mtermvectors
 _nodes
 _nodes/hot_threads
 _nodes/reload_secure_settings
-_nodes/shutdown                     @es
+_nodes/shutdown                             @es
 _nodes/stats
 _nodes/usage
-_plugins/_ism/add                   @opensearch
-_plugins/_ism/change_policy         @opensearch
-_plugins/_ism/explain               @opensearch
-_plugins/_ism/policies              @opensearch
-_plugins/_ism/remove                @opensearch
-_plugins/_ism/retry                 @opensearch
-_plugins/_sm/policies               @opensearch >=2.1
+_plugins/_ism/add                           @opensearch
+_plugins/_ism/add/{index}                   @opensearch
+_plugins/_ism/change_policy                 @opensearch
+_plugins/_ism/change_policy/{index}         @opensearch
+_plugins/_ism/explain                       @opensearch
+_plugins/_ism/explain/{index}               @opensearch
+_plugins/_ism/policies                      @opensearch
+_plugins/_ism/remove                        @opensearch
+_plugins/_ism/remove/{index}                @opensearch
+_plugins/_ism/retry                         @opensearch
+_plugins/_ism/retry/{index}                 @opensearch
+_plugins/_refresh_search_analyzers/{index}  @opensearch
+_plugins/_sm/policies                       @opensearch >=2.1
 _recovery
 _refresh
 _reindex
 _remote/info
-_remotestore/_restore               @opensearch >=2.11
-_resolve/cluster                    @es >=8.13
+_remotestore/_restore                       @opensearch >=2.11
+_resolve/cluster                            @es >=8.13
+_resolve/index/{index}
 _search
-_search/pipeline                    @opensearch >=2.9
+_search/pipeline                            @opensearch >=2.9
 _search/scroll
 _search/template
 _search_shards
-_searchable_snapshots/cache/clear   @es
-_searchable_snapshots/cache/stats   @es
-_searchable_snapshots/stats         @es
+_searchable_snapshots/cache/clear           @es
+_searchable_snapshots/cache/stats           @es
+_searchable_snapshots/stats                 @es
 _segments
 _settings
 _shard_stores
-_slm/_execute_retention             @es
-_slm/policy                         @es
-_slm/start                          @es
-_slm/stats                          @es
-_slm/status                         @es
-_slm/stop                           @es
+_slm/_execute_retention                     @es
+_slm/policy                                 @es
+_slm/start                                  @es
+_slm/stats                                  @es
+_slm/status                                 @es
+_slm/stop                                   @es
 _snapshot
 _snapshot/_status
-_ssl/certificates                   @es
+_ssl/certificates                           @es
 _stats
 _tasks
 _tasks/_cancel
 _template
-_upgrade                            @es <8.0 @opensearch
+_upgrade                                    @es <8.0 @opensearch
 _validate/query
-_xpack                              @es
-_xpack/usage                        @es
+_xpack                                      @es
+_xpack/usage                                @es
+{index}/_alias
+{index}/_aliases                            @opensearch
+{index}/_analyze
+{index}/_bulk
+{index}/_cache/clear
+{index}/_close
+{index}/_count
+{index}/_delete_by_query
+{index}/_disk_usage                         @es
+{index}/_doc
+{index}/_field_caps
+{index}/_field_usage_stats                  @es
+{index}/_flush
+{index}/_forcemerge
+{index}/_ilm/explain                        @es
+{index}/_ilm/remove                         @es
+{index}/_ilm/retry                          @es
+{index}/_lifecycle/explain                  @es >=8.11
+{index}/_mapping
+{index}/_mget
+{index}/_migration/deprecations             @es
+{index}/_msearch
+{index}/_msearch/template
+{index}/_mtermvectors
+{index}/_open
+{index}/_pit                                @es
+{index}/_recovery
+{index}/_refresh
+{index}/_reload_search_analyzers            @es
+{index}/_rollover
+{index}/_search
+{index}/_search/point_in_time               @opensearch >=2.4
+{index}/_search/template
+{index}/_search_shards
+{index}/_searchable_snapshots/cache/clear   @es
+{index}/_searchable_snapshots/stats         @es
+{index}/_segments
+{index}/_settings
+{index}/_shard_stores
+{index}/_stats
+{index}/_terms_enum                         @es
+{index}/_termvectors
+{index}/_update_by_query
+{index}/_upgrade                            @opensearch
+{index}/_validate/query

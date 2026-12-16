@@ -18,8 +18,17 @@
 
 ### Before upgrading from 0.9.1
 
-- **Nothing to do**: the shortcuts, the configuration and the saved files don't change. `Tab` on a path that doesn't start with `_` now sends a small `GET` to the cluster (`_resolve/index`); on an empty path or one starting with `_`, nothing more than before.
+- **Nothing to do**: the shortcuts, the configuration and the saved files don't change. `Tab` on a name being typed, at the start of the path or after an endpoint that takes one (`_cat/shards/lo`), now sends a small `GET` to the cluster (`_resolve/index`); anywhere else, nothing more than before.
 - An `endpoints.txt` written by `--export-defaults` with this version holds `{index}` lines that earlier versions would offer as they are.
+
+### Checks
+
+- Names asked from real clusters, through the whole interface: Elasticsearch 7.17.29 and 9.5.4, OpenSearch 2.11.1 and 3.9.0, with open, closed and hidden indices, an alias and a data stream; and an account limited to `logs-*` on a secured Elasticsearch 9.5.4, which is offered its own names only.
+- The endpoints of an index probed on nine versions, from Elasticsearch 7.17.29 to 9.5.4 and from OpenSearch 2.11.1 to 3.9.0.
+- A cluster that is slow, refuses or answers something else than JSON, text changed while waiting, several `Tab` in a row, a request in progress: checked against a stand-in server.
+- A review of the changes before this release found, fixed with their tests: "no completion" still covered the timer of a running request; after `logs/`, a line of `endpoints.txt` about another index (`logs-app/...`) was offered.
+- `govulncheck`: no known vulnerability.
+- No security review. What is new towards the cluster is one read-only `GET`, sent only on `Tab`, with the account of the connection.
 
 ### Known limits
 

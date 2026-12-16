@@ -18,8 +18,17 @@
 
 ### À savoir avant de mettre à jour depuis la 0.9.1
 
-- **Rien à faire** : les raccourcis, la configuration et les fichiers enregistrés ne changent pas. `Tab` sur un chemin qui ne commence pas par `_` envoie désormais un petit `GET` au cluster (`_resolve/index`) ; sur un chemin vide ou commençant par `_`, rien de plus qu'avant.
+- **Rien à faire** : les raccourcis, la configuration et les fichiers enregistrés ne changent pas. `Tab` sur un nom en cours de frappe, en tête du chemin ou après un endpoint qui en prend un (`_cat/shards/lo`), envoie désormais un petit `GET` au cluster (`_resolve/index`) ; partout ailleurs, rien de plus qu'avant.
 - Un `endpoints.txt` écrit par `--export-defaults` avec cette version contient des lignes à `{index}` que les versions précédentes proposeraient telles quelles.
+
+### Vérifications
+
+- Noms demandés à de vrais clusters, à travers toute l'interface : Elasticsearch 7.17.29 et 9.5.4, OpenSearch 2.11.1 et 3.9.0, avec des index ouverts, fermés et cachés, un alias et un data stream ; et un compte limité à `logs-*` sur un Elasticsearch 9.5.4 sécurisé, qui ne se voit proposer que ses propres noms.
+- Endpoints d'un index sondés sur neuf versions, d'Elasticsearch 7.17.29 à 9.5.4 et d'OpenSearch 2.11.1 à 3.9.0.
+- Cluster lent, qui refuse ou répond autre chose que du JSON, texte modifié pendant l'attente, plusieurs `Tab` de suite, requête en cours : vérifiés avec un serveur de substitution.
+- Une relecture des changements avant cette version a trouvé, corrigés avec leurs tests : « aucune complétion » recouvrait encore le compteur d'une requête en cours ; après `logs/`, une ligne d'`endpoints.txt` portant sur un autre index (`logs-app/...`) était proposée.
+- `govulncheck` : aucune vulnérabilité connue.
+- Pas de relecture de sécurité. La nouveauté vis-à-vis du cluster est un seul `GET` en lecture, envoyé uniquement sur `Tab`, avec le compte de la connexion.
 
 ### Limites connues
 

@@ -2,6 +2,41 @@
 
 # Journal des versions
 
+## 0.9.2 (bêta) — décembre 2026
+
+**En une phrase** : `Tab` complète les vrais noms d'index, d'alias et de data streams du cluster, puis les endpoints d'un index.
+
+### Nouveautés
+
+- **`Tab` complète les noms du cluster** : `GET lo` puis `Tab` propose les index, alias et data streams qui commencent par `lo`, ouverts ou fermés ; aussi après une virgule (`GET logs-a,lo`), et après un endpoint qui prend un nom en dernier (`_cat/shards/lo`, `_cluster/health/lo`, `_data_stream/lo`...). Les noms sont demandés au cluster à chaque fois, donc aucun n'est périmé ; les index cachés et les noms commençant par `.` ne sont proposés qu'une fois le `.` tapé.
+- **`Tab` complète les endpoints d'un index** : `GET logs/_se` propose `_search`, `_settings`..., aussi après un motif, une liste ou une variable (`logs-*/`, `${index}/`). La liste est intégrée au binaire, sélectionnée pour la version du cluster.
+- **`{index}` dans votre `endpoints.txt`** : `{index}/_mon_endpoint` est proposé après un nom, `_mon/chemin/{index}` complète un nom à cette place.
+
+### Corrections
+
+- **Le compteur d'une requête en cours ne s'arrête plus** quand une complétion est faite pendant ce temps.
+
+### À savoir avant de mettre à jour depuis la 0.9.1
+
+- **Rien à faire** : les raccourcis, la configuration et les fichiers enregistrés ne changent pas. `Tab` sur un nom en cours de frappe, en tête du chemin ou après un endpoint qui en prend un (`_cat/shards/lo`), envoie désormais un petit `GET` au cluster (`_resolve/index`) ; partout ailleurs, rien de plus qu'avant.
+- Un `endpoints.txt` écrit par `--export-defaults` avec cette version contient des lignes à `{index}` que les versions précédentes proposeraient telles quelles.
+
+### Vérifications
+
+- Noms demandés à de vrais clusters, à travers toute l'interface : Elasticsearch 7.17.29 et 9.5.4, OpenSearch 2.11.1 et 3.9.0, avec des index ouverts, fermés et cachés, un alias et un data stream ; et un compte limité à `logs-*` sur un Elasticsearch 9.5.4 sécurisé, qui ne se voit proposer que ses propres noms.
+- Endpoints d'un index sondés sur neuf versions, d'Elasticsearch 7.17.29 à 9.5.4 et d'OpenSearch 2.11.1 à 3.9.0.
+- Cluster lent, qui refuse ou répond autre chose que du JSON, texte modifié pendant l'attente, plusieurs `Tab` de suite, requête en cours : vérifiés avec un serveur de substitution.
+- Une relecture des changements avant cette version a trouvé, corrigés avec leurs tests : « aucune complétion » recouvrait encore le compteur d'une requête en cours ; après `logs/`, une ligne d'`endpoints.txt` portant sur un autre index (`logs-app/...`) était proposée.
+- `govulncheck` : aucune vulnérabilité connue.
+- Pas de relecture de sécurité. La nouveauté vis-à-vis du cluster est un seul `GET` en lecture, envoyé uniquement sur `Tab`, avec le compte de la connexion.
+
+### Limites connues
+
+- Pas encore complétés : les noms de champs dans le corps d'une requête, les noms à l'intérieur d'un corps, les noms de nœuds, de dépôts et de snapshots, les index d'un cluster distant (`cluster:index`).
+- 500 noms au plus dans la liste : au-delà, précisez le début. Les noms hors ASCII ne sont pas proposés.
+- Les majuscules comptent dans un nom, contrairement à un endpoint.
+- Non vérifié sur Elasticsearch 8.0.1 ni OpenSearch 2.0.1 : leurs conteneurs ne démarrent pas sur la machine de test.
+
 ## 0.9.1 (bêta) — décembre 2026
 
 **En une phrase** : `F12` ouvre les requêtes dans votre propre éditeur, `Ctrl+U` supprime une ligne, et les binaires sont compilés avec Go 1.27.5.

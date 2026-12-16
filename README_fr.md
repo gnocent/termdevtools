@@ -11,6 +11,7 @@ La vue **DevTools** de Kibana dans un terminal, pour interroger un cluster Elast
 > [!IMPORTANT]
 > **Nouveautés, version par version** — détail et limites connues dans le [journal des versions](CHANGELOG_fr.md)
 >
+> - **0.9.2** — `Tab` complète les noms d'index, d'alias et de data streams du cluster, puis les endpoints d'un index (`logs/_se`).
 > - **0.9.1** — `F12` ouvre les requêtes dans votre propre éditeur (Vim, Neovim…), `Ctrl+U` supprime une ligne, Go 1.27.5.
 > - **0.9.0** — un nouvel habillage : couleurs fixes, en-tête avec le produit et le cluster, méthodes colorées dans l'éditeur, `▼` quand il reste de quoi défiler.
 > - **0.8.1** — `F1` donne la version de l'outil et celle du cluster ; `F2` et `F9` copient dans n'importe quel terminal sur Mac.
@@ -25,7 +26,7 @@ La vue **DevTools** de Kibana dans un terminal, pour interroger un cluster Elast
 
 ## Démo
 
-<p align="center"><img src="demotermdevtools.gif" alt="Démo animée : connexion à un cluster de production dont le mot de passe est lu dans une variable d'environnement, requête, complétion d'un endpoint et de colonnes _cat, recette du catalogue, recherche reformatée puis fouillée, bascule vers un OpenSearch et retour, puis un DELETE sur le cluster de production arrêté par la confirmation"></p>
+<p align="center"><img src="demotermdevtools.gif" alt="Démo animée : connexion à un cluster de production dont le mot de passe est lu dans une variable d'environnement, requête, complétion d'un endpoint et de colonnes _cat, recette du catalogue, complétion du nom d'un index puis de son endpoint _search, recherche reformatée puis fouillée, bascule vers un OpenSearch et retour, puis un DELETE sur le cluster de production arrêté par la confirmation"></p>
 
 > [!NOTE]
 > **Comment ce projet est fait.** Je ne suis pas développeur : j'écris les spécifications ([SPEC_fr.md](SPEC_fr.md)) et je vérifie le résultat ; le code est écrit par [Claude Code](https://claude.com/claude-code), en *vibe coding* pur, avec parfois l'aide de contributeurs. Ce qui compense : environ 400 tests automatiques, dont l'interface pilotée sur un écran simulé ; une CI sous Linux, Windows et macOS à chaque pull request ; chaque recette exécutée sur onze clusters réels ; une revue de sécurité indépendante avant les versions qui touchent aux secrets ou aux protections (0.7.3, 0.7.4, 0.8.0). C'est une **version bêta**, encore peu utilisée : ce qui a été vérifié, et ce qui ne l'a pas été, est dans [Sécurité](#sécurité).
@@ -36,7 +37,7 @@ La vue **DevTools** de Kibana dans un terminal, pour interroger un cluster Elast
 - **Exécution au curseur** (`Ctrl+E`) : plusieurs requêtes cohabitent dans l'éditeur, celle sous le curseur part.
 - **Catalogue de recettes** (`F8`) : une centaine de requêtes prêtes à l'emploi pour les investigations courantes, filtrées à la frappe ; ajoutez les vôtres.
 - **S'adapte au cluster** : Elasticsearch 7.17 à 9.x, OpenSearch 2.x et 3.x, détectés à la connexion ; seul ce qui existe sur ce cluster est proposé.
-- **Auto-complétion** (`Tab`) des endpoints et des colonnes `_cat` (`h=`, `s=`), ces dernières demandées au cluster lui-même.
+- **Auto-complétion** (`Tab`) des endpoints, des noms de vos index, alias et data streams, et des colonnes `_cat` (`h=`, `s=`) ; noms et colonnes sont demandés au cluster lui-même.
 - **Plusieurs clusters dans une session** (`Ctrl+O`) : une requête en cours continue hors écran, la barre de statut signale sa réponse.
 - **Garde-fous de production**, cluster par cluster : écritures confirmées ou refusées, en-tête rouge ou jaune avec un libellé comme `PROD`.
 - **Lisible d'un coup d'œil** : en-tête avec le produit, l'URL et l'utilisateur, couleurs fixes quel que soit le terminal, méthodes colorées (`DELETE` en rouge), `▼` quand il reste de quoi défiler.
@@ -99,7 +100,7 @@ Chaque réglage et chaque fichier : [guide, §5 et §6](INSTALL_fr.md#5-réglage
 | Modifier les requêtes dans votre propre éditeur (`$VISUAL`, `$EDITOR`) | `F12` (un éditeur graphique a besoin de son option d'attente : `code -w`) |
 | Sauvegarder (gauche) / exporter (droite) | `Ctrl+S` |
 | Catalogue de recettes | `F8` |
-| Compléter un endpoint ou une colonne | `Tab`, `F10` ou `Ctrl+Espace` |
+| Compléter un endpoint, un nom d'index ou une colonne | `Tab`, `F10` ou `Ctrl+Espace` |
 | Reformater le JSON sous le curseur | `F4` |
 | Copier la requête en commande `curl` | `F9` |
 | Recharger vos fichiers (variables, recettes, endpoints) | `F7` |

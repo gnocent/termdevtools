@@ -230,6 +230,80 @@ func TestEndpointsOnRealClusters(t *testing.T) {
 	}
 }
 
+// namesIndex is the throwaway index TestIndexEndpointsOnRealClusters probes
+// with: its own, so that closing it or blocking its writes harms no fixture.
+const namesIndex = "tdt-it-names"
+
+// recreateNamesIndex gives the probes a fresh, open, empty index.
+func recreateNamesIndex(t *testing.T, baseURL string) {
+	t.Helper()
+	request(t, "DELETE", baseURL+"/"+namesIndex) // 404 the first time
+	mustSucceed(t, "PUT", baseURL+"/"+namesIndex)
+}
+
+// unknownIndexEndpoint is unknownToCluster for a path that contains an index
+// name that exists. Where typed routes remain, an unknown "_xyz" after the
+// name is taken for a document type, which a type name can't start with "_".
+func unknownIndexEndpoint(path string, status int, body string) bool {
+	return unknownToCluster(path, status, body) ||
+		strings.Contains(body, "mapping type name can't start with '_'") ||
+		strings.Contains(body, "mapping type name [_")
+}
+
+// TestIndexEndpointsOnRealClusters checks, both ways, every embedded line
+// that takes an index name — "{index}/_search", "_cat/shards/{index}" —
+// against every cluster, with a throwaway index: one offered for a cluster
+// must exist there, and one hidden from it must not answer a GET with 200.
+func TestIndexEndpointsOnRealClusters(t *testing.T) {
+	catalog := refdata.Load(refdata.Sources{})
+	var all []string // the lines as paths with the name filled in
+	for _, rest := range catalog.IndexEndpoints(refdata.Target{}) {
+		all = append(all, namesIndex+"/"+rest)
+	}
+	for _, prefix := range catalog.NamePaths(refdata.Target{}) {
+		all = append(all, prefix+"/"+namesIndex)
+	}
+	sort.Strings(all)
+
+	for _, cl := range clusters(t) {
+		cl := cl
+		t.Run(cl.Name, func(t *testing.T) {
+			t.Parallel() // the clusters are independent
+			tg := target(t, cl)
+			offered := make(map[string]bool)
+			for _, rest := range catalog.IndexEndpoints(tg) {
+				offered[namesIndex+"/"+rest] = true
+			}
+			for _, prefix := range catalog.NamePaths(tg) {
+				offered[prefix+"/"+namesIndex] = true
+			}
+			recreateNamesIndex(t, cl.URL)
+			t.Cleanup(func() {
+				request(t, "DELETE", cl.URL+"/"+namesIndex)
+				if typedRoutes(tg) {
+					restartLifecycle(t, cl.URL)
+				}
+			})
+
+			for _, path := range all {
+				if offered[path] {
+					status, body := probe(t, tg, cl.URL, path)
+					if unknownIndexEndpoint(path, status, body) {
+						t.Errorf("%s is offered but unknown to the cluster: HTTP %d %.160s", path, status, body)
+					}
+					// A probe may have closed, blocked or emptied the index.
+					recreateNamesIndex(t, cl.URL)
+					continue
+				}
+				status, body := request(t, "GET", cl.URL+"/"+path)
+				if status == 200 {
+					t.Errorf("%s is hidden but works: HTTP 200 %.120s", path, body)
+				}
+			}
+		})
+	}
+}
+
 // The names every fixture is created under, on each cluster.
 const (
 	fixtureIndex      = "tdt-it-index"

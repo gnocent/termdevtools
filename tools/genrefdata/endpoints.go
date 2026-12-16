@@ -68,7 +68,55 @@ var (
 		"msearch_template", "mtermvectors", "reindex", "search", "scroll",
 		"clear_scroll", "search_template", "search_shards",
 	)
+	// Endpoints kept for their {index} paths only: the others (/{index}/_doc/{id}...)
+	// need a second parameter, and "index" or "create_pit" without an index
+	// name have nothing to offer. In both specifications, outside any namespace.
+	indexOnlyEndpoints = set(
+		"delete_by_query", "update_by_query", "index", "open_point_in_time",
+		"create_pit", "termvectors", "terms_enum",
+	)
 )
+
+// indexRewrites turns the paths whose single parameter is an index name under
+// another name into the {index} form.
+var indexRewrites = map[string]string{
+	"/{alias}/_rollover":     "/{index}/_rollover",
+	"/_cat/aliases/{name}":   "/_cat/aliases/{index}",
+	"/_data_stream/{name}":   "/_data_stream/{index}",
+	"/_resolve/index/{name}": "/_resolve/index/{index}",
+}
+
+// keptPath says whether a path of a specification is offered, and under which
+// form. A path without parameter is (unless indexOnly); one with parameters
+// only if {index} is the single one, as its first segment followed by
+// something ("/{index}/_search") or its last ("/_cat/shards/{index}") —
+// never "/{index}" alone. Every other parameter (templates, nodes,
+// repositories...) has no list of names to complete from.
+func keptPath(path string, indexOnly bool) (string, bool) {
+	if !strings.Contains(path, "{") {
+		return path, !indexOnly
+	}
+	if to, ok := indexRewrites[path]; ok {
+		path = to
+	}
+	if strings.Count(path, "{") != 1 || !strings.Contains(path, "{index}") {
+		return path, false
+	}
+	if rest, ok := strings.CutPrefix(path, "/{index}/"); ok && rest != "" {
+		return path, true
+	}
+	if prefix, ok := strings.CutSuffix(path, "/{index}"); ok && prefix != "" {
+		return path, true
+	}
+	return path, false
+}
+
+// extraPaths are lines the specifications can't produce, with no constraint.
+var extraPaths = []string{
+	// The specification describes it as /_cluster/state/{metric}/{indices}:
+	// two parameters, whereas "metadata" is the one to offer with an index.
+	"/_cluster/state/metadata/{index}",
+}
 
 // overrides corrects what the specifications get wrong, as observed on the
 // real clusters the integration tests run against (tools/testclusters.sh).
@@ -88,6 +136,10 @@ var overrides = map[string]string{
 	// Absent from the Elasticsearch specification (deprecated since 7.0),
 	// but a real 7.17.29 still answers it; gone in 8.0.1. Kept by OpenSearch.
 	"_upgrade": "@es <8.0 @opensearch",
+
+	// Same for the form with an index: a real 7.17.29 answers
+	// GET {index}/_upgrade with 200.
+	"{index}/_upgrade": "@es <8.0 @opensearch",
 
 	// All four are annotated "added in 1.0" by the OpenSearch specification,
 	// and all four are unknown to a real 2.0.1.
@@ -224,6 +276,19 @@ const endpointsHeader = `# Endpoints offered by Tab/F10 completion (SPEC.md §3.
 #   _health_report         @es >=8.7
 #   _plugins/_ism/explain  @opensearch
 #
+# {index} stands for an index name, completed from the cluster. It goes in
+# one of two places: first segment, followed by a path (completion offers
+# the endpoint once an index is typed):
+#
+#   {index}/_search
+#
+# or last segment (the name is completed after the path):
+#
+#   _cat/shards/{index}
+#
+# Anywhere else, or twice in a line, the line is rejected. Don't add ?v to a
+# line ending with {index}.
+#
 # No tag: offered everywhere. Lines starting with # and empty lines are
 # ignored. The same format works in your own endpoints.txt (next to the
 # binary for a team, in ~/.config/termdevtools/ for yourself), which adds to
@@ -237,10 +302,11 @@ const endpointsHeader = `# Endpoints offered by Tab/F10 completion (SPEC.md §3.
 `
 
 // display is how a path is offered: without its leading slash, and with ?v
-// for the tabular APIs, whose output is unreadable without column headers.
+// for the tabular APIs, whose output is unreadable without column headers
+// (not after an index name: that is where the name goes).
 func display(path string) string {
 	p := strings.TrimPrefix(path, "/")
-	if strings.HasPrefix(p, "_cat/") || strings.HasPrefix(p, "_list/") {
+	if (strings.HasPrefix(p, "_cat/") || strings.HasPrefix(p, "_list/")) && !strings.HasSuffix(p, "/{index}") {
 		p += "?v"
 	}
 	return p
@@ -328,6 +394,14 @@ func collectSpecs(specsDir string) (*specs, error) {
 			i.esSince = since
 		}
 	}
+	for _, path := range extraPaths {
+		i := s.info(path)
+		i.esSeen = make([]bool, len(s.esBranches))
+		for idx := range i.esSeen {
+			i.esSeen[idx] = true
+		}
+		i.inOS = true
+	}
 	if len(s.esBranches) == 0 || s.esBranches[0] != esOldestBranch {
 		return nil, fmt.Errorf("the Elasticsearch %s specification, the base of every interval, could not be read", esOldestBranch)
 	}
@@ -388,7 +462,8 @@ func esPaths(data []byte) (map[string]*refdata.Version, error) {
 	unannotated := make(map[string]bool)
 	for _, e := range schema.Endpoints {
 		namespace, _, hasNamespace := strings.Cut(e.Name, ".")
-		if hasNamespace && !esNamespaces[namespace] || !hasNamespace && !coreEndpoints[e.Name] {
+		indexOnly := !hasNamespace && indexOnlyEndpoints[e.Name]
+		if hasNamespace && !esNamespaces[namespace] || !hasNamespace && !coreEndpoints[e.Name] && !indexOnly {
 			continue
 		}
 
@@ -405,9 +480,11 @@ func esPaths(data []byte) (map[string]*refdata.Version, error) {
 		}
 
 		for _, u := range e.URLs {
-			if strings.Contains(u.Path, "{") || u.Path == "/_cat" || u.Path == "/" || len(u.Deprecation) > 0 && string(u.Deprecation) != "null" {
+			path, ok := keptPath(u.Path, indexOnly)
+			if !ok || path == "/_cat" || path == "/" || len(u.Deprecation) > 0 && string(u.Deprecation) != "null" {
 				continue
 			}
+			u.Path = path
 			v, annotated := refdata.ParseVersion(since)
 			switch current, known := paths[u.Path]; {
 			case !annotated:
@@ -434,7 +511,8 @@ func collectOS(data []byte, s *specs) error {
 	}
 
 	for path, operations := range spec.Paths {
-		if strings.Contains(path, "{") || path == "/_cat" || path == "/_list" || path == "/" || strings.HasPrefix(path, "/_opendistro") {
+		path, ok := keptPath(path, false)
+		if !ok || path == "/_cat" || path == "/_list" || path == "/" || strings.HasPrefix(path, "/_opendistro") {
 			continue
 		}
 		// A path exists as long as one of its operations (GET, POST...)
@@ -455,7 +533,10 @@ func collectOS(data []byte, s *specs) error {
 				continue // "parameters", "summary"... not an operation
 			}
 			namespace, _, hasNamespace := strings.Cut(op.Group, ".")
-			if hasNamespace && !osGroups[namespace] || !hasNamespace && !coreEndpoints[op.Group] {
+			if indexOnlyEndpoints[op.Group] && !strings.Contains(path, "{") {
+				continue // kept for its {index} paths only
+			}
+			if hasNamespace && !osGroups[namespace] || !hasNamespace && !coreEndpoints[op.Group] && !indexOnlyEndpoints[op.Group] {
 				continue
 			}
 			if op.Deprecated || op.Ignorable {

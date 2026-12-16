@@ -233,12 +233,27 @@ Sleep 900ms
 Ctrl+E
 Sleep 3000ms
 
-# A search, its body reformatted, then searched in the result.
+# An index name asked from the cluster, then an endpoint of that index.
 Hide
 Type@0ms "$end"
 Show
 Enter 2
-Type 'GET app-logs-*/_search'
+Type "GET app"
+Sleep 600ms
+Tab
+Sleep 1500ms
+Down
+Sleep 600ms
+Enter
+Sleep 900ms
+Type "/_sea"
+Sleep 400ms
+Tab
+Sleep 1500ms
+Enter
+Sleep 700ms
+
+# That search, its body reformatted, then searched in the result.
 Enter
 Type '{"query": {"term": {"level": "ERROR"}}}'
 Sleep 500ms

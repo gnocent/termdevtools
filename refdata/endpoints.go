@@ -1,8 +1,12 @@
 package refdata
 
 import (
+	"fmt"
 	"strings"
 )
+
+// indexSlot is the placeholder for an index name in an endpoints line.
+const indexSlot = "{index}"
 
 // Endpoint is one completion candidate and the clusters it applies to.
 type Endpoint struct {
@@ -22,6 +26,11 @@ func parseEndpoints(file string, data []byte) (endpoints []Endpoint, problems []
 			continue
 		}
 		path, constraint, err := splitAnnotated(line)
+		if err != nil {
+			problems = append(problems, Problem{File: file, Line: i + 1, Message: err.Error()})
+			continue
+		}
+		path, err = normalizeIndexSlot(path)
 		if err != nil {
 			problems = append(problems, Problem{File: file, Line: i + 1, Message: err.Error()})
 			continue
@@ -53,4 +62,31 @@ func mergeEndpoints(layers ...[]Endpoint) []Endpoint {
 		}
 	}
 	return merged
+}
+
+// normalizeIndexSlot checks the placement of {index} in a line and returns
+// the form kept in Endpoint.Path: "{index}/<path>" for an endpoint of an
+// index, "<path>/{index}" for a path whose last segment is an index name, in
+// both cases without a leading '/' (the lines are matched against
+// IndexEndpoints and NamePaths by prefix and suffix) and, for the second, without
+// default parameters (they belong to the endpoints that completion offers
+// today, not to the place where a name goes). A line without the slot is
+// returned as is. Anywhere else the slot would need a grammar nobody asked for.
+func normalizeIndexSlot(path string) (string, error) {
+	if !strings.Contains(path, indexSlot) {
+		return path, nil
+	}
+	bad := fmt.Errorf("%s must be the first segment (%s/<path>) or the last one (<path>/%s)", indexSlot, indexSlot, indexSlot)
+	if strings.Count(path, indexSlot) != 1 {
+		return "", bad
+	}
+	path = strings.TrimPrefix(path, "/")
+	if rest, ok := strings.CutPrefix(path, indexSlot+"/"); ok && rest != "" {
+		return path, nil
+	}
+	bare, _, _ := strings.Cut(path, "?")
+	if prefix, ok := strings.CutSuffix(bare, "/"+indexSlot); ok && prefix != "" {
+		return bare, nil
+	}
+	return "", bad
 }

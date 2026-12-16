@@ -2,6 +2,41 @@
 
 # Changelog
 
+## 0.9.2 (beta) — December 2026
+
+**In one sentence**: `Tab` completes the real names of the cluster's indices, aliases and data streams, then the endpoints of an index.
+
+### What's new
+
+- **`Tab` completes the cluster's own names**: `GET lo` then `Tab` offers the indices, aliases and data streams starting with `lo`, open or closed; after a comma too (`GET logs-a,lo`), and after an endpoint that takes a name last (`_cat/shards/lo`, `_cluster/health/lo`, `_data_stream/lo`...). The names are asked from the cluster each time, so none is outdated; hidden ones and those starting with `.` are offered only once you have typed the `.`.
+- **`Tab` completes the endpoints of an index**: `GET logs/_se` offers `_search`, `_settings`..., also after a pattern, a list or a variable (`logs-*/`, `${index}/`). The list is built in, selected for the cluster's version.
+- **`{index}` in your own `endpoints.txt`**: `{index}/_my_endpoint` is offered after a name, `_my/path/{index}` completes a name in its place.
+
+### Fixes
+
+- **The timer of a running request no longer stops** when a completion is made meanwhile.
+
+### Before upgrading from 0.9.1
+
+- **Nothing to do**: the shortcuts, the configuration and the saved files don't change. `Tab` on a name being typed, at the start of the path or after an endpoint that takes one (`_cat/shards/lo`), now sends a small `GET` to the cluster (`_resolve/index`); anywhere else, nothing more than before.
+- An `endpoints.txt` written by `--export-defaults` with this version holds `{index}` lines that earlier versions would offer as they are.
+
+### Checks
+
+- Names asked from real clusters, through the whole interface: Elasticsearch 7.17.29 and 9.5.4, OpenSearch 2.11.1 and 3.9.0, with open, closed and hidden indices, an alias and a data stream; and an account limited to `logs-*` on a secured Elasticsearch 9.5.4, which is offered its own names only.
+- The endpoints of an index probed on nine versions, from Elasticsearch 7.17.29 to 9.5.4 and from OpenSearch 2.11.1 to 3.9.0.
+- A cluster that is slow, refuses or answers something else than JSON, text changed while waiting, several `Tab` in a row, a request in progress: checked against a stand-in server.
+- A review of the changes before this release found, fixed with their tests: "no completion" still covered the timer of a running request; after `logs/`, a line of `endpoints.txt` about another index (`logs-app/...`) was offered.
+- `govulncheck`: no known vulnerability.
+- No security review. What is new towards the cluster is one read-only `GET`, sent only on `Tab`, with the account of the connection.
+
+### Known limits
+
+- Not completed yet: field names in a request's body, names inside a body, node, repository and snapshot names, indices of a remote cluster (`cluster:index`).
+- At most 500 names are listed: beyond that, type more. Names outside ASCII are not offered.
+- Upper and lower case count in a name, unlike in an endpoint.
+- Not checked on Elasticsearch 8.0.1 nor OpenSearch 2.0.1: their containers don't start on the machine used for the tests.
+
 ## 0.9.1 (beta) — December 2026
 
 **In one sentence**: `F12` opens the requests in your own editor, `Ctrl+U` deletes a line, and the binaries are built with Go 1.27.5.

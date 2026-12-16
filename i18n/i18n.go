@@ -131,6 +131,8 @@ type Strings struct {
 	// and user's files — refdata package)
 	WarnMoreProblemsFmt   string // "%s (+%d more)" — first problem found in those files, count of the others
 	WarnCatColumnsBuiltIn string // _cat columns offered from the built-in table: the cluster couldn't be asked
+	WarnNamesUnavailable  string // names for completion: the cluster didn't answer, refused or failed
+	WarnNamesTruncatedFmt string // "%d" — more names than the list holds: type more to narrow
 	InfoReloadedFmt       string // F7: "%d variable(s), %d recipe(s), %d endpoint(s)" reloaded
 
 	// Recipe palette (F8, recipes.go)
@@ -297,6 +299,8 @@ var fr = Strings{
 	ErrSavedRequestsUnread:   "requêtes existantes illisibles au démarrage (Ctrl+S pour les remplacer)",
 	WarnMoreProblemsFmt:      "%s (+%d autre(s))",
 	WarnCatColumnsBuiltIn:    "colonnes de la table intégrée (cluster muet)",
+	WarnNamesUnavailable:     "noms indisponibles (cluster muet ou refus)",
+	WarnNamesTruncatedFmt:    "%d premiers noms : précisez le début",
 	InfoReloadedFmt:          "rechargé : %d variable(s), %d recette(s), %d endpoint(s)",
 	RecipeFilterLabel:        "Filtrer : ",
 	RecipesTitleFmt:          "Recettes (%d)",
@@ -325,7 +329,8 @@ doute, préférez Ctrl+E, Alt+←/→, F5/F6 et Tab/F10.[white]
   [aqua]Echap[white]            Abandonner la requête en cours
   [aqua]F8[white]               Catalogue de recettes : requêtes prêtes à l'emploi,
                      choisies selon la version du cluster (taper pour filtrer)
-  [aqua]Tab/F10[white]          Compléter un endpoint ou une colonne _cat en cours de frappe
+  [aqua]Tab/F10[white]          Compléter en cours de frappe : endpoint, nom d'index, d'alias ou
+                     de data stream, colonne _cat
                      (aussi : Ctrl+Espace)
   [aqua]Ctrl+←/→[white]         Changer de panneau
                      (aussi : Alt+←/→, Option+←/→ sur macOS)
@@ -496,6 +501,8 @@ var en = Strings{
 	ErrSavedRequestsUnread:   "saved requests could not be read at startup (Ctrl+S to replace them)",
 	WarnMoreProblemsFmt:      "%s (+%d more)",
 	WarnCatColumnsBuiltIn:    "built-in column list (no answer from cluster)",
+	WarnNamesUnavailable:     "names unavailable (no answer or refused)",
+	WarnNamesTruncatedFmt:    "first %d names: type more to narrow",
 	InfoReloadedFmt:          "reloaded: %d variable(s), %d recipe(s), %d endpoint(s)",
 	RecipeFilterLabel:        "Filter: ",
 	RecipesTitleFmt:          "Recipes (%d)",
@@ -524,7 +531,8 @@ Ctrl+E, Alt+←/→, F5/F6, and Tab/F10.[white]
   [aqua]Esc[white]              Abandon the request in progress
   [aqua]F8[white]               Recipe catalog: ready-made requests, selected for the
                      cluster's version (type to filter)
-  [aqua]Tab/F10[white]          Complete an endpoint or a _cat column while typing
+  [aqua]Tab/F10[white]          Complete while typing: an endpoint, an index, alias or data
+                     stream name, a _cat column
                      (also: Ctrl+Space)
   [aqua]Ctrl+←/→[white]         Switch panel
                      (also: Alt+←/→, Option+←/→ on macOS)

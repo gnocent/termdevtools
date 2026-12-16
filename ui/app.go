@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 	"unicode"
@@ -84,6 +85,19 @@ type App struct {
 	catLive       map[string][]string
 	catPending    map[string]bool
 	catGeneration uint64
+	// indexEndpoints (what follows an index name: "_search") and namePaths
+	// (endpoints ending with a name: "_cat/shards") are the reference data's
+	// name-taking lines for the connected cluster.
+	indexEndpoints, namePaths []string
+	// nameSeq numbers the requests listing names: only the latest one is
+	// answered, nameCancel aborts it when a newer one replaces it.
+	// nameVersion is the status line's version when the wait for names
+	// wrote "in progress" there, 0 if it hasn't (nothing waiting, or a Ctrl+E
+	// owns the line).
+	nameSeq      uint64
+	nameCancel   context.CancelFunc
+	nameVersion  int
+	namesTimeout time.Duration
 	// recipes are the ready-made requests that apply to the connected
 	// cluster, in the order the palette (F8) lists them.
 	recipes []refdata.Recipe
@@ -177,6 +191,7 @@ func NewApp(tapp *tview.Application, cr ConnectResult, cfg *config.Config, paths
 		client:           cr.Client,
 		cfg:              cfg,
 		timeout:          time.Duration(cfg.DefaultTimeoutSeconds) * time.Second,
+		namesTimeout:     nameTimeout,
 		exportsDir:       paths.Exports,
 		msgs:             msgs,
 		editor:           NewEditor(msgs),
@@ -343,6 +358,7 @@ func NewApp(tapp *tview.Application, cr ConnectResult, cfg *config.Config, paths
 // load problems, already reported in the status bar (the first one, with a
 // count of the others), for callers that want to say more.
 func (a *App) loadReferenceData() []refdata.Problem {
+	a.cancelNames() // its answer would use the lines being replaced
 	catalog := refdata.Load(a.reference)
 	// Normalize once so custom /_cat commands are recognized for live
 	// column completion too, and duplicate slash spellings collapse.
@@ -355,6 +371,8 @@ func (a *App) loadReferenceData() []refdata.Problem {
 			seen[endpoint] = true
 		}
 	}
+	a.indexEndpoints = catalog.IndexEndpoints(a.target)
+	a.namePaths = catalog.NamePaths(a.target)
 	a.catColumns = catalog.CatColumns(a.target)
 	// A _cat endpoint offered by completion is a known command even when
 	// the built-in table has no column for it (one the user added, or a
@@ -1114,35 +1132,213 @@ func (a *App) tryCompletion() bool {
 		// regular endpoint.
 	}
 
-	// The trailing "/" before the parameters (or at the very end of the
-	// path) is optional in HTTP — "_cat/indices/?h=..." is equivalent to
-	// "_cat/indices?h=...". No known endpoint stores one: without removing
-	// it before comparison, a trailing "/" would never match anything. The
-	// completion replaces the whole typed segment (start..end, so the "/"
-	// included), not just the text preceding it — no need to adjust the
-	// bounds for this.
-	endpointPrefix := strings.TrimSuffix(prefix, "/")
-	matches := matchPrefix(endpointPrefix, a.endpoints)
-	if leadingSlash {
-		for i := range matches {
-			matches[i] = "/" + matches[i]
+	site := nameSite{start: start, end: end, prefix: prefix, leadingSlash: leadingSlash,
+		suffix: a.editor.Text()[end:]}
+	kind, typed := nameContext(prefix, a.namePaths)
+	site.typed = typed
+	if kind != completeEndpoint && !strings.HasPrefix(prefix, "_") && !strings.Contains(prefix, ",") {
+		// Lines of the team's endpoints.txt ("logs-app/_search") replace
+		// the whole text typed. The "/" ending the index itself ("logs/")
+		// counts: without it, "logs-app/_search" would match too.
+		whole := prefix
+		if typed != "" {
+			whole = strings.TrimSuffix(prefix, "/")
 		}
+		site.team = matchPrefix(whole, a.endpoints)
+	}
+	switch kind {
+	case completeIndexEndpoint:
+		own := matchPrefix(strings.TrimSuffix(typed, "/"), a.indexEndpoints)
+		a.offerAt(site, own, true)
+	case completeName:
+		if !validNamePrefix(typed) {
+			a.offerAt(site, nil, false)
+			return true
+		}
+		a.fetchNames(site)
+	default:
+		// The trailing "/" before the parameters (or at the very end of the
+		// path) is optional in HTTP — "_cat/indices/?h=..." is equivalent to
+		// "_cat/indices?h=...". No known endpoint stores one: without removing
+		// it before comparison, a trailing "/" would never match anything. The
+		// completion replaces the whole typed segment (start..end, so the "/"
+		// included), not just the text preceding it — no need to adjust the
+		// bounds for this.
+		a.offerAt(site, matchPrefix(strings.TrimSuffix(prefix, "/"), a.endpoints), true)
+	}
+	return true
+}
+
+// nameSite is where a completion happens: the text typed (without its
+// leading "/"), the part of it the cluster's names or index endpoints
+// replace (typed), the lines of the team's endpoints.txt that replace all of
+// it, and what follows the cursor.
+type nameSite struct {
+	start, end   int
+	prefix       string
+	typed        string
+	leadingSlash bool
+	suffix       string
+	team         []string
+}
+
+// offerAt offers own — the endpoints (isPath) or the cluster's names — and
+// the team's lines. Alone, own replaces only the typed part; with the team's
+// lines, which replace it all, every candidate is given whole so that the
+// list and its keyboard search share one range.
+func (a *App) offerAt(site nameSite, own []string, isPath bool) {
+	start, end := site.start, site.end
+	var items []string
+	if len(site.team) == 0 {
+		items = own
+		if site.prefix != site.typed || !isPath {
+			// Only the typed part; an endpoint replaces it all (slash included).
+			start = end - len(site.typed)
+		}
+	} else {
+		head := site.prefix[:len(site.prefix)-len(site.typed)]
+		seen := make(map[string]bool)
+		for _, c := range append(append([]string(nil), site.team...), prefixed(head, own)...) {
+			if !seen[c] {
+				seen[c] = true
+				items = append(items, c)
+			}
+		}
+		sort.Strings(items)
+	}
+	// The whole typed text is replaced (not only the typed part): its leading
+	// slash is kept.
+	if site.leadingSlash && start == site.start {
+		items = prefixed("/", items)
 	}
 	// The cursor may be just before an existing query. Include it in the
 	// replacement and merge it with the candidate's parameters, so ?v and
 	// ?format=json become one query rather than ?v?format=json.
-	suffix := a.editor.Text()[end:]
-	if strings.HasPrefix(suffix, "?") {
+	if strings.HasPrefix(site.suffix, "?") && (isPath || len(site.team) > 0) {
+		suffix := site.suffix
 		if space := strings.IndexFunc(suffix, unicode.IsSpace); space >= 0 {
 			suffix = suffix[:space]
 		}
-		for i := range matches {
-			matches[i] = mergeEndpointQuery(matches[i], suffix[1:])
+		items = append([]string(nil), items...)
+		for i := range items {
+			items[i] = mergeEndpointQuery(items[i], suffix[1:])
 		}
 		end += len(suffix)
 	}
-	a.offerCompletions(start, end, matches)
-	return true
+	a.offerCompletions(start, end, items)
+}
+
+func prefixed(head string, list []string) []string {
+	out := make([]string, len(list))
+	for i, c := range list {
+		out[i] = head + c
+	}
+	return out
+}
+
+// nameTimeout bounds the wait for the cluster's names, as catHelpTimeout.
+const nameTimeout = 3 * time.Second
+
+// fetchNames asks the cluster for the names starting with site.typed, then
+// offers them with the team's lines, provided the editor hasn't changed in
+// the meantime. Asynchronous, as fetchCatColumns. A new request cancels the
+// previous one: only the latest is answered.
+func (a *App) fetchNames(site nameSite) {
+	if a.nameCancel != nil {
+		a.nameCancel()
+	}
+	a.nameSeq++
+	seq := a.nameSeq
+	ctx, cancel := context.WithTimeout(context.Background(), a.namesTimeout)
+	a.nameCancel = cancel
+
+	// A Ctrl+E request in flight owns the status bar: its counter would stop.
+	waited := a.running == nil
+	a.nameVersion = 0
+	if waited {
+		a.status.SetRunning()
+		a.nameVersion = a.status.Version()
+	}
+	version := a.status.Version()
+	text, cursor := a.editor.Text(), a.editor.CursorOffset()
+	typed := site.typed
+
+	go func() {
+		defer cancel()
+		result, err := a.client.Execute(ctx, "GET", resolveNamesPath(typed), nil)
+		a.tapp.QueueUpdateDraw(func() {
+			if seq != a.nameSeq {
+				return // Replaced: the newer request speaks.
+			}
+			a.nameCancel = nil
+			a.nameVersion = 0
+			// Only the line this request wrote is cleared, not a more
+			// recent message (see catColumnsResponse).
+			release := func() {
+				if waited && a.status.Version() == version {
+					a.status.SetIdle()
+				}
+			}
+			if !a.editor.Primitive().HasFocus() || a.editor.Text() != text || a.editor.CursorOffset() != cursor {
+				release()
+				return
+			}
+			var names []string
+			var truncated bool
+			if err == nil && result.StatusCode == 200 {
+				names, truncated, err = parseResolvedNames(result.Body, typed)
+			} else if err == nil {
+				err = fmt.Errorf("HTTP %d", result.StatusCode)
+			}
+			if err != nil {
+				if len(site.team) == 0 {
+					a.warnUnlessRunning(a.msgs.WarnNamesUnavailable)
+					return
+				}
+				a.offerAt(site, nil, false)
+				a.warnUnlessRunning(a.msgs.WarnNamesUnavailable)
+				return
+			}
+			a.offerAt(site, names, false)
+			if truncated {
+				a.warnUnlessRunning(fmt.Sprintf(a.msgs.WarnNamesTruncatedFmt, maxResolvedNames))
+			}
+		})
+	}()
+}
+
+// cancelNames drops the request listing names, if any: its answer is ignored
+// and the line it wrote "in progress" on is cleared.
+func (a *App) cancelNames() {
+	if a.nameCancel != nil {
+		a.nameCancel()
+		a.nameCancel = nil
+	}
+	a.nameSeq++
+	if a.nameVersion != 0 && a.status != nil && a.status.Version() == a.nameVersion {
+		a.status.SetIdle()
+	}
+	a.nameVersion = 0
+}
+
+// warnUnlessRunning warns, except while a Ctrl+E request is in progress: its
+// counter owns the status line.
+func (a *App) warnUnlessRunning(message string) {
+	if a.running == nil {
+		a.status.SetWarning(message)
+	}
+}
+
+// clearStatus clears the status line, or puts back the counter of the
+// request in progress, which it would otherwise stop.
+func (a *App) clearStatus() {
+	req := a.running
+	if req == nil {
+		a.status.SetIdle()
+		return
+	}
+	a.status.SetRunningFor(time.Since(req.started))
+	req.status = a.status.Version()
 }
 
 // catHelpTimeout bounds the wait for a _cat command's column list: the
@@ -1221,15 +1417,18 @@ func (a *App) catColumnsResponse(command string) func(*esclient.Result, error) {
 func (a *App) offerCompletions(start, end int, matches []string) {
 	switch len(matches) {
 	case 0:
-		a.status.SetError(a.msgs.ErrNoCompletion)
+		// As warnUnlessRunning: a request in progress keeps its counter.
+		if a.running == nil {
+			a.status.SetError(a.msgs.ErrNoCompletion)
+		}
 	case 1:
 		a.editor.ApplyCompletion(start, end, matches[0])
-		a.status.SetIdle()
+		a.clearStatus()
 	default:
 		// Clear any earlier error (e.g. a previous Tab/F10 press that found
 		// no completion) before showing the list — otherwise it stays
 		// displayed, in red, behind/around a completion that did work.
-		a.status.SetIdle()
+		a.clearStatus()
 		a.openCompletion(start, end, a.editor.CursorOffset(), matches)
 	}
 }

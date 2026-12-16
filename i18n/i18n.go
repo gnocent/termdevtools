@@ -98,11 +98,15 @@ type Strings struct {
 	ErrWatchWriteFmt string // "%s", "%s" — the method and path refused
 	ErrWatchInterval string
 	// Status line of a pass: "%s" is the result (StatusResultFmt).
-	WatchFirstFmt   string // "%s"
-	WatchChangesFmt string // "%s", "%d", "%d" — changes, then what disappeared
-	WatchSameFmt    string // "%s"
-	WatchTooBigFmt  string // "%s"
-	WatchStoppedFmt string // "%d" — successful passes
+	WatchRunningForFmt string // "%d" — seconds since the pass was sent
+	WatchFirstFmt      string // "%s"
+	WatchChangesFmt    string // "%s", "%d", "%d" — changes, then what disappeared
+	WatchSameFmt       string // "%s"
+	WatchTooBigFmt     string // "%s"
+	WatchStoppedFmt    string // "%d" — successful passes
+	WatchHTTPFmt       string // "%d" — a failed pass's status code
+	WatchRetryFmt      string // "%s", "%d" — the failure, seconds before the next pass
+	WatchAuthFmt       string // "%s" — the failure; the watch stops
 
 	// Status bar (statusbar.go)
 	StatusClusterCaption string // caption in front of the URL when the cluster's product isn't known
@@ -277,14 +281,18 @@ var fr = Strings{
 	HelpViewTitle:       " Aide (Echap pour fermer) ",
 	SearchLabel:         "Rechercher : ",
 
-	WatchLabel:       "Rejouer toutes les (secondes) : ",
-	ErrWatchWriteFmt: "suivi refusé : %s %s écrit sur le cluster",
-	ErrWatchInterval: "intervalle attendu : un nombre entier de 1 à 3600",
-	WatchFirstFmt:    "%s — Echap : arrêter le suivi",
-	WatchChangesFmt:  "%s — changements : %d, disparus : %d — Echap : arrêter le suivi",
-	WatchSameFmt:     "%s — aucun changement — Echap : arrêter le suivi",
-	WatchTooBigFmt:   "%s — trop gros pour comparer — Echap : arrêter le suivi",
-	WatchStoppedFmt:  "suivi arrêté après %d passage(s)",
+	WatchLabel:         "Rejouer toutes les (secondes) : ",
+	ErrWatchWriteFmt:   "suivi refusé : %s %s écrit sur le cluster",
+	ErrWatchInterval:   "intervalle attendu : un nombre entier de 1 à 3600",
+	WatchRunningForFmt: "requête en cours... %d s — Echap : arrêter le suivi",
+	WatchFirstFmt:      "%s — Echap : arrêter le suivi",
+	WatchChangesFmt:    "%s — changements : %d, disparus : %d — Echap : arrêter le suivi",
+	WatchSameFmt:       "%s — aucun changement — Echap : arrêter le suivi",
+	WatchTooBigFmt:     "%s — trop gros pour comparer — Echap : arrêter le suivi",
+	WatchStoppedFmt:    "suivi arrêté après %d passage(s)",
+	WatchHTTPFmt:       "HTTP %d",
+	WatchRetryFmt:      "%s — nouvel essai dans %d s — Echap : arrêter le suivi",
+	WatchAuthFmt:       "%s — suivi arrêté",
 
 	StatusClusterCaption: "Cluster",
 	StatusIdle:           "prêt",
@@ -348,6 +356,9 @@ doute, préférez Ctrl+E, Alt+←/→, F5/F6 et Tab/F10.[white]
 
   [aqua]Ctrl+E[white]           Exécuter la requête sous le curseur
                      (aussi : Ctrl+Entrée, Option/Alt+Entrée sur macOS — non garanti partout)
+  [aqua]Ctrl+R[white]           Suivre la requête sous le curseur : la rejouer toutes les
+                     N secondes et surligner ce qui change (lectures seules).
+                     Ctrl+R ou Echap arrête
   [aqua]Echap[white]            Abandonner la requête en cours
   [aqua]F8[white]               Catalogue de recettes : requêtes prêtes à l'emploi,
                      choisies selon la version du cluster (taper pour filtrer)
@@ -489,14 +500,18 @@ var en = Strings{
 	HelpViewTitle:       " Help (Esc to close) ",
 	SearchLabel:         "Search: ",
 
-	WatchLabel:       "Replay every (seconds): ",
-	ErrWatchWriteFmt: "watch refused: %s %s writes to the cluster",
-	ErrWatchInterval: "interval expected: a whole number from 1 to 3600",
-	WatchFirstFmt:    "%s — Esc: stop watching",
-	WatchChangesFmt:  "%s — changes: %d, gone: %d — Esc: stop watching",
-	WatchSameFmt:     "%s — no change — Esc: stop watching",
-	WatchTooBigFmt:   "%s — too big to compare — Esc: stop watching",
-	WatchStoppedFmt:  "watch stopped after %d run(s)",
+	WatchLabel:         "Replay every (seconds): ",
+	ErrWatchWriteFmt:   "watch refused: %s %s writes to the cluster",
+	ErrWatchInterval:   "interval expected: a whole number from 1 to 3600",
+	WatchRunningForFmt: "request in progress... %d s — Esc: stop watching",
+	WatchFirstFmt:      "%s — Esc: stop watching",
+	WatchChangesFmt:    "%s — changes: %d, gone: %d — Esc: stop watching",
+	WatchSameFmt:       "%s — no change — Esc: stop watching",
+	WatchTooBigFmt:     "%s — too big to compare — Esc: stop watching",
+	WatchStoppedFmt:    "watch stopped after %d run(s)",
+	WatchHTTPFmt:       "HTTP %d",
+	WatchRetryFmt:      "%s — retrying in %d s — Esc: stop watching",
+	WatchAuthFmt:       "%s — watch stopped",
 
 	StatusClusterCaption: "Cluster",
 	StatusIdle:           "ready",
@@ -560,6 +575,9 @@ Ctrl+E, Alt+←/→, F5/F6, and Tab/F10.[white]
 
   [aqua]Ctrl+E[white]           Execute the request under the cursor
                      (also: Ctrl+Enter, Option/Alt+Enter on macOS — not guaranteed everywhere)
+  [aqua]Ctrl+R[white]           Watch the request under the cursor: run it again every
+                     N seconds and highlight what changes (reads only).
+                     Ctrl+R or Esc stops
   [aqua]Esc[white]              Abandon the request in progress
   [aqua]F8[white]               Recipe catalog: ready-made requests, selected for the
                      cluster's version (type to filter)

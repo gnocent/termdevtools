@@ -475,6 +475,10 @@ func (a *App) show() {
 	default:
 		a.focusResultPanel()
 	}
+	// The watch waited while off screen: its pass goes at once.
+	if w := a.watching; w != nil && w.waiting {
+		a.watchPass(w)
+	}
 }
 
 func (a *App) handleGlobalKeys(event *tcell.EventKey) *tcell.EventKey {
@@ -888,7 +892,12 @@ func (a *App) currentRequest() (method, path string, body []byte, ok bool) {
 }
 
 func (a *App) executeCurrent() {
-	a.stopWatch(false)
+	if a.watching != nil {
+		a.stopWatch(false)
+		// The "Esc: stop watching" hint must not outlive the watch, should a
+		// confirmation then be cancelled.
+		a.status.SetIdle()
+	}
 	method, path, body, ok := a.currentRequest()
 	if !ok {
 		return
@@ -1016,7 +1025,12 @@ func (a *App) showElapsed(ctx context.Context, req *runningRequest) {
 				if a.running != req || a.status.Version() != req.status {
 					return
 				}
-				a.status.SetRunningFor(time.Since(req.started))
+				if a.watching != nil && a.watching.req == req {
+					// Esc doesn't abandon this run alone: it stops the watch.
+					a.status.SetWarning(fmt.Sprintf(a.msgs.WatchRunningForFmt, int(time.Since(req.started)/time.Second)))
+				} else {
+					a.status.SetRunningFor(time.Since(req.started))
+				}
 				req.status = a.status.Version()
 			})
 		}

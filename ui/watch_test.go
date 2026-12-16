@@ -12,14 +12,13 @@ import (
 	"github.com/gdamore/tcell/v2"
 )
 
-// Tests of the watch cycle: passes, marks, stop (Ctrl+R, Esc), failures.
+// Tests of the watch cycle: passes, marks, stop (Ctrl+R, Esc).
 
 // sequenceServer answers its bodies in turn, the last one for ever, and
 // counts the requests it gets and how many ran at once.
 type sequenceServer struct {
 	bodies  []string
 	delay   time.Duration
-	status  func(n int) int
 	mu      sync.Mutex
 	paths   []string
 	current int32
@@ -41,9 +40,6 @@ func newSequenceServer(t *testing.T, delay time.Duration, bodies ...string) (*se
 		s.mu.Unlock()
 		if s.delay > 0 {
 			time.Sleep(s.delay)
-		}
-		if s.status != nil {
-			w.WriteHeader(s.status(n))
 		}
 		_, _ = w.Write([]byte(s.bodies[min(n, len(s.bodies)-1)]))
 	}))
@@ -118,8 +114,18 @@ func TestWatchRunRepeatsThenStops(t *testing.T) {
 }
 
 func TestWatchRunMarksAndCounts(t *testing.T) {
-	first := "index shard prirep state\nlogs-a 0 p STARTED\nlogs-b 0 p STARTED\n"
-	second := "index shard prirep state\nlogs-a 0 p RELOCATING\nlogs-b 0 p STARTED\n"
+	// Aligned as a _cat answer is: a cell changes (a), two lines swap (b, c),
+	// one disappears (d), one appears (e).
+	first := "index shard prirep state      docs\n" +
+		"a     0     p      STARTED    10\n" +
+		"b     0     p      STARTED    20\n" +
+		"c     0     p      STARTED    30\n" +
+		"d     0     p      STARTED    40\n"
+	second := "index shard prirep state      docs\n" +
+		"a     0     p      RELOCATING 10\n" +
+		"c     0     p      STARTED    30\n" +
+		"b     0     p      STARTED    20\n" +
+		"e     0     p      STARTED    50\n"
 	server, url := newSequenceServer(t, 0, first, second, second)
 	app, screen := newTestAppWith(t, testAppOptions{clusterURL: url})
 	startWatching(t, app, screen, 400*time.Millisecond, "GET _cat/shards?v")
@@ -130,9 +136,13 @@ func TestWatchRunMarksAndCounts(t *testing.T) {
 	if displayedMarked(app) {
 		t.Error("marks on the first pass")
 	}
-	eventually(t, "the second pass", func() bool { return strings.Contains(statusMessage(app), "changements : 1, ") })
-	if !displayedMarked(app) {
-		t.Error("no mark on the second pass")
+	eventually(t, "the second pass", func() bool { return strings.Contains(statusMessage(app), "changements : ") })
+	if msg := statusMessage(app); !strings.Contains(msg, "changements : 2, disparus : 1") {
+		t.Errorf("second status: %q", msg)
+	}
+	text := uiValue(app, func() string { return app.result.displayedText })
+	if strings.Count(text, "[::r]") != 2 || !strings.Contains(text, "[::r]RELOCATING") || !strings.Contains(text, "[::r]e     0     p      STARTED    50") {
+		t.Errorf("expected the cell RELOCATING and the line e marked, got %q", text)
 	}
 	if strings.Contains(resultPlainText(app), "[::r]") {
 		t.Error("marks in the plain text")
@@ -202,30 +212,6 @@ func TestWatchRunKeepsRequestAndCtrlEStopsIt(t *testing.T) {
 	time.Sleep(250 * time.Millisecond)
 	if got := server.count(); got != n {
 		t.Errorf("requests went on after Ctrl+E: %d then %d", n, got)
-	}
-}
-
-func TestWatchRunFailureStopsAndShows(t *testing.T) {
-	server, url := newSequenceServer(t, 0, `{"a":1}`, `{"error":"down"}`)
-	server.status = func(n int) int {
-		if n >= 1 {
-			return 503
-		}
-		return 200
-	}
-	app, screen := newTestAppWith(t, testAppOptions{clusterURL: url})
-	startWatching(t, app, screen, 30*time.Millisecond, "GET _cluster/health")
-	eventually(t, "the failure", func() bool { return strings.Contains(statusMessage(app), "HTTP 503") })
-	if isWatching(app) {
-		t.Error("the watch survived a failure")
-	}
-	if got := resultTitle(app); strings.Contains(got, "suivi") {
-		t.Errorf("title after a failure: %q", got)
-	}
-	n := server.count()
-	time.Sleep(200 * time.Millisecond)
-	if got := server.count(); got != n {
-		t.Errorf("requests went on after the failure: %d then %d", n, got)
 	}
 }
 

@@ -2,7 +2,7 @@
 
 # Journal des versions
 
-## Non publié — 0.9.3 (bêta)
+## 0.9.3 (bêta) — décembre 2026
 
 **En une phrase** : `Ctrl+R` rejoue la requête sous le curseur toutes les N secondes et surligne ce qui a changé.
 
@@ -21,6 +21,17 @@
 - Toute l'interface avec de vrais clusters : Elasticsearch 7.17.29 et 9.5.4, OpenSearch 2.11.1 et 3.9.0 — un index créé pendant le suivi de `_cat/indices`, un document indexé pendant celui de son décompte.
 - Les colonnes qui identifient une ligne de chaque commande `_cat` contrôlées sur les réponses d'Elasticsearch 9.5.4 et d'OpenSearch 3.9.0.
 - Un cluster plus lent que l'intervalle, un passage en échec, un compte refusé, deux clusters ouverts : vérifiés avec un serveur de substitution.
+- Une relecture des changements avant cette version a trouvé, corrigés avec leurs tests : deux réplicas d'un même shard pouvaient être pris l'un pour l'autre ; l'intervalle était retenu par cluster au lieu de l'être pour la session ; pendant un passage lent, la barre d'état disait qu'`Echap` abandonne la requête alors qu'il arrête le suivi.
+- `govulncheck` : aucune vulnérabilité connue.
+- Pas de relecture de sécurité. La nouveauté vis-à-vis du cluster est la requête que vous avez choisi de suivre, renvoyée avec le compte de la connexion, seulement si elle lit.
+
+### Limites connues
+
+- Lire ne veut pas dire léger : une recherche lourde peut être suivie, choisissez son intervalle en conséquence.
+- Un passage n'est comparé qu'au précédent, pas au premier. Les éléments d'un tableau JSON sont comparés par position : un élément inséré en tête fait surligner les suivants.
+- Une réponse de plus de 1 Mio est rafraîchie sans surlignage.
+- Le surlignage n'existe qu'à l'écran : la copie et les exports contiennent le résultat brut.
+- Non vérifié sur Elasticsearch 8.0.1 ni OpenSearch 2.0.1 : leurs conteneurs ne démarrent pas sur la machine de test.
 
 ## 0.9.2 (bêta) — décembre 2026
 

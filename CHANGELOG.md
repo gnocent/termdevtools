@@ -2,7 +2,7 @@
 
 # Changelog
 
-## Unreleased — 0.9.3 (beta)
+## 0.9.3 (beta) — December 2026
 
 **In one sentence**: `Ctrl+R` runs the request under the cursor again every N seconds and highlights what changed.
 
@@ -21,6 +21,17 @@
 - The whole interface against real clusters: Elasticsearch 7.17.29 and 9.5.4, OpenSearch 2.11.1 and 3.9.0 — an index created while `_cat/indices` is watched, a document indexed while its count is.
 - The columns that identify a line of each `_cat` command checked against the answers of Elasticsearch 9.5.4 and OpenSearch 3.9.0.
 - A cluster slower than the interval, a failed run, a refused account, two clusters open: checked against a stand-in server.
+- A review of the changes before this release found, fixed with their tests: two replicas of one shard could be taken for each other; the interval was remembered per cluster instead of for the session; during a slow run, the status bar said that `Esc` abandons the request when it stops the watch.
+- `govulncheck`: no known vulnerability.
+- No security review. What is new towards the cluster is the request you chose to watch, sent again with the account of the connection, only if it reads.
+
+### Known limits
+
+- Reading doesn't mean cheap: a heavy search can be watched, choose its interval accordingly.
+- A run is compared with the previous one only, not with the first. The elements of a JSON array are compared by position: one inserted at the top marks the following ones.
+- An answer over 1 MiB is refreshed without highlighting.
+- The highlighting is on screen only: the copy and the exports hold the plain result.
+- Not checked on Elasticsearch 8.0.1 nor OpenSearch 2.0.1: their containers don't start on the machine used for the tests.
 
 ## 0.9.2 (beta) — December 2026
 

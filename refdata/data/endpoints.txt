@@ -226,5 +226,5 @@ _xpack/usage                                @es
 {index}/_terms_enum                         @es
 {index}/_termvectors
 {index}/_update_by_query
-{index}/_upgrade                            @opensearch
+{index}/_upgrade                            @es <8.0 @opensearch
 {index}/_validate/query

@@ -137,6 +137,10 @@ var overrides = map[string]string{
 	// but a real 7.17.29 still answers it; gone in 8.0.1. Kept by OpenSearch.
 	"_upgrade": "@es <8.0 @opensearch",
 
+	// Same for the form with an index: a real 7.17.29 answers
+	// GET {index}/_upgrade with 200.
+	"{index}/_upgrade": "@es <8.0 @opensearch",
+
 	// All four are annotated "added in 1.0" by the OpenSearch specification,
 	// and all four are unknown to a real 2.0.1.
 	"_cluster/decommission/awareness":    "@opensearch >=2.11", // answers on 2.11.1

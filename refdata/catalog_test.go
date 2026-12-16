@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -268,11 +269,11 @@ func TestParseCatHelpKeepsOnlyColumnNames(t *testing.T) {
 func TestIndexSlotEndpoints(t *testing.T) {
 	userDir := t.TempDir()
 	data := "_plain\n" +
-		"{index}/_search\n" +
-		"/{index}/_cache/clear @es\n" +
+		"{index}/_mine\n" +
+		"/{index}/_mine/es @es\n" +
 		"{index}/_only_os @opensearch\n" +
-		"_cat/shards/{index}?v\n" +
-		"/_cluster/health/{index} @es >=8\n" +
+		"_cat/mine/{index}?v\n" +
+		"/_mine/names/{index} @es >=8\n" +
 		"_x/{index}/_y\n" +
 		"a{index}\n" +
 		"{index}/_a/{index}\n" +
@@ -293,20 +294,26 @@ func TestIndexSlotEndpoints(t *testing.T) {
 		}
 	}
 
+	// What the file adds to the embedded lines, which grow with each version.
+	builtIn := Load(Sources{})
+	added := func(all, known []string) []string {
+		return slices.DeleteFunc(all, func(p string) bool { return slices.Contains(known, p) })
+	}
+
 	onES, onOS := es("9.5.4"), opensearch("2.19.6")
 	if got := strings.Join(c.Endpoints(onES), "\n"); strings.Contains(got, "{index}") || !strings.Contains(got, "_plain") {
 		t.Errorf("Endpoints must keep plain lines only, got %q", got)
 	}
-	if got, want := c.IndexEndpoints(onES), []string{"_search", "_cache/clear"}; !reflect.DeepEqual(got, want) {
+	if got, want := added(c.IndexEndpoints(onES), builtIn.IndexEndpoints(onES)), []string{"_mine", "_mine/es"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("IndexEndpoints(es) = %v, want %v", got, want)
 	}
-	if got, want := c.IndexEndpoints(onOS), []string{"_search", "_only_os"}; !reflect.DeepEqual(got, want) {
+	if got, want := added(c.IndexEndpoints(onOS), builtIn.IndexEndpoints(onOS)), []string{"_mine", "_only_os"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("IndexEndpoints(os) = %v, want %v", got, want)
 	}
-	if got, want := c.NamePaths(onES), []string{"_cat/shards", "_cluster/health"}; !reflect.DeepEqual(got, want) {
+	if got, want := added(c.NamePaths(onES), builtIn.NamePaths(onES)), []string{"_cat/mine", "_mine/names"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("NamePaths(es) = %v, want %v", got, want)
 	}
-	if got, want := c.NamePaths(onOS), []string{"_cat/shards"}; !reflect.DeepEqual(got, want) {
+	if got, want := added(c.NamePaths(onOS), builtIn.NamePaths(onOS)), []string{"_cat/mine"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("NamePaths(os) = %v, want %v", got, want)
 	}
 }

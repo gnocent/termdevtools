@@ -23,6 +23,7 @@
 
 ### Checks
 
+- `go vet` and `go test ./...` pass on Windows, Linux and macOS.
 - Names asked from real clusters, through the whole interface: Elasticsearch 7.17.29 and 9.5.4, OpenSearch 2.11.1 and 3.9.0, with open, closed and hidden indices, an alias and a data stream; and an account limited to `logs-*` on a secured Elasticsearch 9.5.4, which is offered its own names only.
 - The endpoints of an index probed on nine versions, from Elasticsearch 7.17.29 to 9.5.4 and from OpenSearch 2.11.1 to 3.9.0.
 - A cluster that is slow, refuses or answers something else than JSON, text changed while waiting, several `Tab` in a row, a request in progress: checked against a stand-in server.

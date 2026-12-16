@@ -23,6 +23,7 @@
 
 ### Vérifications
 
+- `go vet` et `go test ./...` passent sous Windows, Linux et macOS.
 - Noms demandés à de vrais clusters, à travers toute l'interface : Elasticsearch 7.17.29 et 9.5.4, OpenSearch 2.11.1 et 3.9.0, avec des index ouverts, fermés et cachés, un alias et un data stream ; et un compte limité à `logs-*` sur un Elasticsearch 9.5.4 sécurisé, qui ne se voit proposer que ses propres noms.
 - Endpoints d'un index sondés sur neuf versions, d'Elasticsearch 7.17.29 à 9.5.4 et d'OpenSearch 2.11.1 à 3.9.0.
 - Cluster lent, qui refuse ou répond autre chose que du JSON, texte modifié pendant l'attente, plusieurs `Tab` de suite, requête en cours : vérifiés avec un serveur de substitution.

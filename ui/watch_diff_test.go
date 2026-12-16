@@ -90,6 +90,19 @@ func TestWatchDiffReplicaInitialized(t *testing.T) {
 	checkDiff(t, "/_cat/shards/a?v&s=index", prev, next, []string{"STARTED", "10"}, 2, 0)
 }
 
+// TestWatchDiffReplicasKeepTheirNode checks that, of two replicas of a shard
+// whose lines both changed, the one that stayed on its node is compared to
+// itself.
+func TestWatchDiffReplicasKeepTheirNode(t *testing.T) {
+	prev := catText(shardsHeader,
+		[]string{"a", "0", "r", "STARTED", "10", "n2"},
+		[]string{"a", "0", "r", "STARTED", "10", "n3"})
+	next := catText(shardsHeader,
+		[]string{"a", "0", "r", "STARTED", "12", "n4"},
+		[]string{"a", "0", "r", "STARTED", "12", "n2"})
+	checkDiff(t, "_cat/shards?v", prev, next, []string{"12", "n4", "12"}, 3, 0)
+}
+
 func TestWatchDiffRelocation(t *testing.T) {
 	prev := catText(shardsHeader,
 		[]string{"a", "0", "p", "STARTED", "10", "es-data-1"},

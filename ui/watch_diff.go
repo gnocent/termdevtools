@@ -289,6 +289,35 @@ func uniqueKeys(rows []wRow, idx []int) bool {
 	return true
 }
 
+// What compareText pairs a line with, when it isn't a previous line to compare
+// it to: none, or one that is the same.
+const (
+	noLine   = -1
+	sameLine = -2
+)
+
+// pairByKey pairs the lines still without a pair whose key columns, pk in
+// prev and nk in next, hold the same values: in order when several do.
+func pairByKey(prev, next []wRow, pk, nk []int, pair []int, pUsed []bool) {
+	queues := make(map[string][]int, len(prev))
+	for i, r := range prev {
+		if !pUsed[i] {
+			k := rowKey(r, pk)
+			queues[k] = append(queues[k], i)
+		}
+	}
+	for j, r := range next {
+		if pair[j] != noLine {
+			continue
+		}
+		k := rowKey(r, nk)
+		if q := queues[k]; len(q) > 0 {
+			pair[j], pUsed[q[0]] = q[0], true
+			queues[k] = q[1:]
+		}
+	}
+}
+
 // compareText compares two answers of a text endpoint (the _cat commands
 // above all). path is the request path, parameters included; it only serves
 // to find the _cat command, hence the columns that identify a line. Lines
@@ -307,7 +336,11 @@ func compareText(path, previous, next string) comparison {
 
 	var c comparison
 	pUsed := make([]bool, len(pr))
-	nUsed := make([]bool, len(nr))
+	// pair gives, for each line of next, the previous line it is compared to.
+	pair := make([]int, len(nr))
+	for j := range pair {
+		pair[j] = noLine
+	}
 
 	// A line identical to a previous one has not changed.
 	if slices.Equal(pb.names, nb.names) {
@@ -319,7 +352,7 @@ func compareText(path, previous, next string) comparison {
 		for j, r := range nr {
 			id := rowID(r)
 			if q := ids[id]; len(q) > 0 {
-				pUsed[q[0]], nUsed[j] = true, true
+				pUsed[q[0]], pair[j] = true, sameLine
 				ids[id] = q[1:]
 			}
 		}
@@ -332,6 +365,11 @@ func compareText(path, previous, next string) comparison {
 		for _, k := range keys {
 			pk = append(pk, slices.Index(pb.names, k))
 			nk = append(nk, slices.Index(nb.names, k))
+		}
+		// The replicas of a shard share that key: those that stayed on their
+		// node are paired first.
+		if node := slices.Index(nb.names, "node"); node >= 0 {
+			pairByKey(pr, nr, append(slices.Clone(pk), slices.Index(pb.names, "node")), append(slices.Clone(nk), node), pair, pUsed)
 		}
 	case known && len(keys) == 0, len(pr) <= 1 && len(nr) <= 1:
 		// One line on each side: the same one.
@@ -359,26 +397,17 @@ func compareText(path, previous, next string) comparison {
 		}
 	}
 
-	queues := make(map[string][]int, len(pr))
-	for i, r := range pr {
-		if !pUsed[i] {
-			k := rowKey(r, pk)
-			queues[k] = append(queues[k], i)
-		}
-	}
+	pairByKey(pr, nr, pk, nk, pair, pUsed)
+
 	for j, r := range nr {
-		if nUsed[j] {
-			continue
-		}
-		q := queues[rowKey(r, nk)]
-		if len(q) == 0 {
+		switch i := pair[j]; i {
+		case sameLine:
+		case noLine:
 			c.changed++
 			c.marks = append(c.marks, mark{r.start, r.end})
-			continue
+		default:
+			compareCells(&c, pr[i], r, pb.names, nb.names, header)
 		}
-		queues[rowKey(r, nk)] = q[1:]
-		pUsed[q[0]] = true
-		compareCells(&c, pr[q[0]], r, pb.names, nb.names, header)
 	}
 	for _, used := range pUsed {
 		if !used {

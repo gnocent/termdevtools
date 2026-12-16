@@ -11,6 +11,7 @@ Kibana's **DevTools** view in a terminal, to query an Elasticsearch or OpenSearc
 > [!IMPORTANT]
 > **What's new, release by release** — details and known limits in the [changelog](CHANGELOG.md)
 >
+> - **0.9.3** — watch mode: `Ctrl+R` runs a request again every N seconds and highlights what changed.
 > - **0.9.2** — `Tab` completes the names of the cluster's indices, aliases and data streams, then the endpoints of an index (`logs/_se`).
 > - **0.9.1** — `F12` opens the requests in your own editor (Vim, Neovim…), `Ctrl+U` deletes a line, Go 1.27.5.
 > - **0.9.0** — a new look: fixed colors, a header with the product and the cluster, methods colored in the editor, a `▼` when there is more to scroll to.
@@ -35,6 +36,7 @@ Kibana's **DevTools** view in a terminal, to query an Elasticsearch or OpenSearc
 
 - **Two panels**: requests on the left, Kibana Console style (`METHOD endpoint` + JSON body), the formatted result on the right, with a reminder of the request and the response headers.
 - **Execute at cursor** (`Ctrl+E`): several requests live in the editor, the one under the cursor is sent.
+- **Watch mode** (`Ctrl+R`): the request under the cursor runs again every N seconds, and what changed since the previous run is highlighted — a relocation, a reindex, a cluster turning green.
 - **Recipe catalog** (`F8`): about a hundred ready-made requests for the usual investigations, filtered as you type; add your own.
 - **Adapts to the cluster**: Elasticsearch 7.17 to 9.x, OpenSearch 2.x and 3.x, detected at connection; only what exists on that cluster is offered.
 - **Auto-completion** (`Tab`) of endpoints, of the names of your indices, aliases and data streams, and of `_cat` columns (`h=`, `s=`); names and columns are asked from the cluster itself.
@@ -92,6 +94,7 @@ Every setting and every file: [guide, §5 and §6](INSTALL.md#5-settings-configy
 | Action | Key |
 |---|---|
 | Execute the request under the cursor | `Ctrl+E` |
+| Run it again every N seconds, highlighting what changes; stop | `Ctrl+R` |
 | Abandon the request in progress | `Esc` |
 | Open another connection, go back to an open one | `Ctrl+O` (`Esc` to go back) |
 | Switch panel | `Ctrl+←` / `Ctrl+→` |

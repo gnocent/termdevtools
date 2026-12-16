@@ -11,6 +11,7 @@ La vue **DevTools** de Kibana dans un terminal, pour interroger un cluster Elast
 > [!IMPORTANT]
 > **Nouveautés, version par version** — détail et limites connues dans le [journal des versions](CHANGELOG_fr.md)
 >
+> - **0.9.3** — mode watch : `Ctrl+R` rejoue une requête toutes les N secondes et surligne ce qui a changé.
 > - **0.9.2** — `Tab` complète les noms d'index, d'alias et de data streams du cluster, puis les endpoints d'un index (`logs/_se`).
 > - **0.9.1** — `F12` ouvre les requêtes dans votre propre éditeur (Vim, Neovim…), `Ctrl+U` supprime une ligne, Go 1.27.5.
 > - **0.9.0** — un nouvel habillage : couleurs fixes, en-tête avec le produit et le cluster, méthodes colorées dans l'éditeur, `▼` quand il reste de quoi défiler.
@@ -35,6 +36,7 @@ La vue **DevTools** de Kibana dans un terminal, pour interroger un cluster Elast
 
 - **Deux panneaux** : à gauche, les requêtes façon Kibana Console (`MÉTHODE endpoint` + corps JSON), à droite le résultat formaté, avec le rappel de la requête et les en-têtes de réponse.
 - **Exécution au curseur** (`Ctrl+E`) : plusieurs requêtes cohabitent dans l'éditeur, celle sous le curseur part.
+- **Mode watch** (`Ctrl+R`) : la requête sous le curseur est rejouée toutes les N secondes, et ce qui a changé depuis le passage précédent est surligné — une relocalisation, un reindex, un cluster qui repasse au vert.
 - **Catalogue de recettes** (`F8`) : une centaine de requêtes prêtes à l'emploi pour les investigations courantes, filtrées à la frappe ; ajoutez les vôtres.
 - **S'adapte au cluster** : Elasticsearch 7.17 à 9.x, OpenSearch 2.x et 3.x, détectés à la connexion ; seul ce qui existe sur ce cluster est proposé.
 - **Auto-complétion** (`Tab`) des endpoints, des noms de vos index, alias et data streams, et des colonnes `_cat` (`h=`, `s=`) ; noms et colonnes sont demandés au cluster lui-même.
@@ -92,6 +94,7 @@ Chaque réglage et chaque fichier : [guide, §5 et §6](INSTALL_fr.md#5-réglage
 | Action | Touche |
 |---|---|
 | Exécuter la requête sous le curseur | `Ctrl+E` |
+| La rejouer toutes les N secondes en surlignant ce qui change ; arrêter | `Ctrl+R` |
 | Abandonner la requête en cours | `Echap` |
 | Ouvrir une autre connexion, revenir à une connexion ouverte | `Ctrl+O` (`Echap` pour revenir) |
 | Changer de panneau | `Ctrl+←` / `Ctrl+→` |

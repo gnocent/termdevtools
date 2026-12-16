@@ -2,6 +2,26 @@
 
 # Changelog
 
+## Unreleased — 0.9.3 (beta)
+
+**In one sentence**: `Ctrl+R` runs the request under the cursor again every N seconds and highlights what changed.
+
+### What's new
+
+- **Watch mode (`Ctrl+R`)**: type the interval (5 seconds by default), `Enter`, and the request runs again until `Esc` or `Ctrl+R`. The values that differ from the previous run and the new lines are highlighted, what is gone is counted, and the scrolling stays where you left it. A line of `_cat` that only moved is not highlighted.
+- **Made for production**: only requests that read can be watched, never two at once, and the watch pauses while another cluster is on screen (`Ctrl+O`). A run that fails leaves the last good result on screen; a refused account (401, 403) stops the watch.
+
+### Before upgrading from 0.9.2
+
+- **Nothing to do**: `Ctrl+R` did nothing before; the other shortcuts, the configuration and the saved files don't change.
+
+### Checks
+
+- `go vet` and `go test ./...` pass on Linux.
+- The whole interface against real clusters: Elasticsearch 7.17.29 and 9.5.4, OpenSearch 2.11.1 and 3.9.0 — an index created while `_cat/indices` is watched, a document indexed while its count is.
+- The columns that identify a line of each `_cat` command checked against the answers of Elasticsearch 9.5.4 and OpenSearch 3.9.0.
+- A cluster slower than the interval, a failed run, a refused account, two clusters open: checked against a stand-in server.
+
 ## 0.9.2 (beta) — December 2026
 
 **In one sentence**: `Tab` completes the real names of the cluster's indices, aliases and data streams, then the endpoints of an index.

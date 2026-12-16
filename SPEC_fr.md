@@ -57,7 +57,7 @@ Au lancement, un écran de connexion liste les URLs des clusters connus (pas de 
 - **Plusieurs clusters dans une session (`Ctrl+O`)** : `Ctrl+O` rouvre ce même écran en cours de session, pour passer à un autre cluster. Chaque connexion reste ouverte avec tout son état — requêtes, curseur, résultat, panneau qui avait le focus — jusqu'à la sortie du programme, sans nombre maximal :
   - un cluster déjà ouvert, marqué `connexion ouverte` dans la liste, ramène directement à son écran tel qu'on l'a laissé, sans formulaire ni nouvelle connexion ; son URL saisie en nouvelle connexion fait de même, la barre de statut signalant que les réglages du formulaire ne sont pas appliqués : une seule connexion par URL, l'URL étant ce par quoi ses requêtes sont sauvegardées (§3.2). Pour changer la protection ou les identifiants d'une connexion ouverte, on quitte et on relance ;
   - un autre cluster passe par le formulaire, comme au démarrage ; une connexion ratée laisse celle à l'écran telle qu'elle était. `Echap` sur la liste ramène au cluster d'où l'écran a été ouvert ;
-  - la bascule n'annule rien : une requête en cours, lecture comme écriture, va à son terme ; sa réponse arrive dans les panneaux de son propre cluster, et la barre de statut à l'écran signale son arrivée en nommant ce cluster. `Echap` n'abandonne que la requête du cluster à l'écran ;
+  - la bascule n'annule rien : une requête en cours, lecture comme écriture, va à son terme ; sa réponse arrive dans les panneaux de son propre cluster, et la barre de statut à l'écran signale son arrivée en nommant ce cluster. `Echap` n'abandonne que la requête du cluster à l'écran. Le mode watch (§3.3) fait exception : en pause tant que son cluster n'est pas à l'écran, il reprend dès qu'il y revient ;
   - comme les autres raccourcis qui agissent sur les panneaux, `Ctrl+O` attend qu'une fenêtre (aide, recettes, confirmation) ou la barre de recherche soit fermée ;
   - la langue changée avec `F3` sur une connexion vaut pour l'écran de connexion et pour les autres connexions dès leur retour à l'écran ;
   - une sauvegarde qui échoue à la bascule ne l'empêche pas : le panneau gauche reste en mémoire, sauvegardé de nouveau à la sortie, et l'échec est signalé tout de suite sur l'écran de connexion, puis dans la barre de statut du cluster ;
@@ -133,6 +133,17 @@ Au lancement, un écran de connexion liste les URLs des clusters connus (pas de 
 - Historique des résultats : Non
 - Gestion des réponses volumineuses : Scroll manuel avec touches haut/bas. L'indentation et la coloration se font hors de la goroutine de l'interface, qui reste réactive pendant ce temps. Une réponse de plus de 64 Mo n'est pas affichée : la requête est signalée en échec, avec le conseil de la restreindre (`filter_path`, `size`, `h=`) — chargée en entier, elle épuiserait la mémoire avant que quoi que ce soit ne s'affiche. La durée indiquée couvre toute la réponse, corps compris.
 - Affichage des erreurs (requête invalide, cluster injoignable, timeout) : dans la status bar
+- **Mode watch (`Ctrl+R`)**, « suivi » dans l'interface en français : rejoue la requête sous le curseur toutes les N secondes et surligne ce qui a changé. Un champ d'une ligne demande N — un nombre entier de 1 à 3600, 5 au départ, puis le dernier utilisé dans la session ; aucun réglage dans `config.yaml`.
+  - **Lectures seules** : une requête qui écrit (classement du §5) est refusée, quelle que soit la protection du cluster. Le classement ignore le coût : une recherche lourde peut être suivie.
+  - **La requête est figée** au lancement, variables comprises : l'éditeur reste utilisable pendant ce temps. `Ctrl+E` arrête le suivi, même si la requête visée se révèle invalide ou n'est pas confirmée.
+  - **Le passage suivant part N secondes après la réponse** : jamais deux requêtes du suivi à la fois, aussi lent que soit le cluster.
+  - **Ce qui est surligné**, en vidéo inverse : les valeurs qui diffèrent du passage précédent, et les lignes nouvelles. Ce qui a disparu est compté dans la barre de statut (`changements : 6, disparus : 1`). Le surlignage n'existe qu'à l'écran : exports et copies ne contiennent que le texte. Les en-têtes de la réponse ne sont pas comparés.
+  - **Dans une réponse en texte**, une ligne retrouvée telle quelle, où qu'elle soit, n'a pas changé. Les autres sont reconnues aux colonnes qui les identifient (`index`, `shard` et `prirep` pour `_cat/shards`, `index` pour `_cat/indices`...), ce qui demande la ligne d'en-tête (`?v`) ; sans elle, ou sur une autre commande, aux premières colonnes qui distinguent les lignes — une ligne modifiée peut alors compter comme une nouvelle et une disparue.
+  - **Dans une réponse JSON**, les valeurs sont comparées par leur chemin, les éléments d'un tableau par leur position : un élément inséré au début d'un tableau surligne les suivants. `took` change à chaque `_search`, il est donc surligné, comme l'heure dans `_cat/health`.
+  - **Au-delà de 1 Mio**, la réponse est rafraîchie sans être comparée, et la barre de statut le dit.
+  - **À l'écran** : le titre du panneau dit que le suivi tourne, son intervalle et l'heure du dernier passage réussi ; le défilement ne bouge pas d'un passage à l'autre. Un message de la barre de statut (sauvegarde, recherche) dure jusqu'au passage suivant.
+  - **Un passage en échec** (pas de réponse, ou un code à partir de 400) laisse à l'écran le dernier bon résultat, sans surlignage, son heure dans le titre ; la barre de statut donne l'erreur et le suivi continue. Il s'arrête sur 401 et 403 — répéter un mot de passe refusé peut verrouiller un compte — et quand le tout premier passage échoue, alors affiché comme celui d'une requête ordinaire.
+  - **Un autre cluster à l'écran (`Ctrl+O`)** met le suivi en pause ; au retour, il repart aussitôt.
 - **Redirections** : une réponse `3xx` est affichée pour ce qu'elle est — son code, et son en-tête `Location` parmi les en-têtes — jamais suivie (§5).
 - **Rien de ce qui est affiché n'est interprété par le terminal** : le corps d'une réponse, ses en-têtes ou un message d'erreur peuvent contenir des séquences d'échappement (écriture dans le presse-papier, changement de titre, texte masqué) ; la bibliothèque d'affichage n'écrit jamais de caractère de contrôle à l'écran, ce qu'un test vérifie pour chaque point d'entrée (`ui/terminal_safety_test.go`).
 - **Export (`Ctrl+S`, focus panneau droit)** : écrit le résultat actuellement affiché (rappel de requête inclus) dans le sous-dossier `exports/` du dossier de configuration de l'utilisateur (§9.1, créé si besoin), nom de fichier horodaté suivi d'un nombre aléatoire (`AAAAMMJJ-HHMMSS-<nombre>`), pour que deux exports dans la même seconde, d'une même session ou de deux, ne s'écrasent jamais, extension `.json` si le corps de la réponse est du JSON valide, `.txt` sinon — la ligne `#` en tête fait que le fichier `.json` exporté n'est lui-même plus strictement du JSON valide, un compromis assumé pour la traçabilité. Confirmation (avec chemin) affichée dans la status bar ; erreur (ex. rien à exporter) affichée de la même façon.
@@ -145,6 +156,7 @@ La barre de statut rappelle les principaux raccourcis, autant que son message le
 | Action | Touche | Statut |
 |---|---|---|
 | Exécuter la requête sous le curseur | `Ctrl+E` (`Ctrl+Entrée` fonctionne aussi sur les terminaux qui le rapportent) | Défini |
+| Suivre la requête sous le curseur (mode watch) ; arrêter | `Ctrl+R` dans le panneau gauche, puis l'intervalle en secondes ; `Ctrl+R` (depuis les deux panneaux) ou `Echap` arrête (§3.3) | Défini |
 | Abandonner la requête en cours | `Echap`, quand aucune fenêtre, barre de recherche ou liste de complétion ne le prend (§3.2) | Défini |
 | Basculer focus panneau gauche ↔ droit | `Ctrl+←`/`Ctrl+→` (ou `Alt+←`/`Alt+→`) | Défini |
 | Quitter l'application (sauvegarde automatiquement le panneau gauche de chaque connexion ouverte, §3.2) | `Ctrl+C` | Défini |
@@ -237,7 +249,7 @@ Ce qui n'est pas fait, par choix ou pas encore :
 3. ~~**Authentification étendue**~~ — livré en 0.7 : API key sous sa forme `encoded` et jetons Bearer (§3.0, §5). Le Cloud ID est reporté aux « non planifiés » ci-dessous ; SigV4 reste hors périmètre.
 4. ~~**Garde-fous de production**~~ — livré en 0.7.3 : protection par cluster (`none`, `confirm`, `read_only`) choisie dans le formulaire de connexion, confirmation ou refus des requêtes qui écrivent, bandeau avec un libellé (§3.0, §3.1, §5). La protection imposée par une équipe est reportée aux « non planifiés » ci-dessous.
 5. ~~**Secrets sans ressaisie, premier palier**~~ — livré en 0.7.4 : `secret_env` et `secret_file` sur l'entrée d'un cluster, lus à l'ouverture du formulaire de connexion (§3.0, §5). Le trousseau de l'OS en opt-in est une décision distincte et ultérieure (elle modifie la promesse « aucun secret persisté » du §5).
-6. **Mode watch** *(prévu pour la 0.9.3)* — rejouer la requête sous le curseur toutes les N secondes et surligner ce qui a changé.
+6. ~~**Mode watch**~~ — livré en 0.9.3 : `Ctrl+R` rejoue la requête sous le curseur toutes les N secondes et surligne les valeurs qui ont changé (§3.3). Reporté : comparaison au premier passage, arrêt sur condition (« jusqu'à green »), plusieurs suivis à la fois.
 7. ~~**Annulation d'une requête en cours, chrono en direct**~~ — livré en 0.7.5 : `Echap` abandonne la requête en cours, une nouvelle requête annule une lecture encore en cours, et la status bar compte les secondes d'attente (§3.1, §3.2).
 8. **Diff entre deux exécutions** d'une même requête.
 9. **Écran « top » du cluster** — santé, nœuds, shards non assignés ou en relocation, tâches en cours, rejets des thread pools, rafraîchi automatiquement.
@@ -355,6 +367,9 @@ termdevtools/
 │   ├── completion.go       // filtrage par préfixe, détection h=/s= des commandes _cat
 │   ├── recipes.go          // popup du catalogue de recettes (F8)
 │   ├── result.go           // panneau droit (TextView + coloration JSON)
+│   ├── watch.go            // mode watch (Ctrl+R) : champ de l'intervalle, passages, arrêt
+│   ├── watch_diff.go       // ce qui a changé entre deux réponses en texte (_cat)
+│   ├── watch_diff_json.go  // ce qui a changé entre deux réponses JSON
 │   ├── header.go           // première ligne de l'écran principal : produit, URL, utilisateur, protection
 │   ├── theme.go            // la palette, appliquée à tview et aux balises de couleur
 │   └── statusbar.go        // dernière ligne de l'écran principal : message + raccourcis

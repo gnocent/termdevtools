@@ -2,6 +2,26 @@
 
 # Journal des versions
 
+## Non publié — 0.9.3 (bêta)
+
+**En une phrase** : `Ctrl+R` rejoue la requête sous le curseur toutes les N secondes et surligne ce qui a changé.
+
+### Nouveautés
+
+- **Mode watch (`Ctrl+R`)** : saisissez l'intervalle (5 secondes par défaut), `Entrée`, et la requête est rejouée jusqu'à `Echap` ou `Ctrl+R`. Les valeurs qui diffèrent du passage précédent et les lignes nouvelles sont surlignées, ce qui a disparu est compté, et le défilement reste où vous l'avez laissé. Une ligne de `_cat` qui a seulement changé de place n'est pas surlignée.
+- **Pensé pour la production** : seules les requêtes qui lisent peuvent être suivies, jamais deux à la fois, et le suivi se met en pause quand un autre cluster est à l'écran (`Ctrl+O`). Un passage en échec laisse le dernier bon résultat affiché ; un compte refusé (401, 403) arrête le suivi.
+
+### À savoir avant de mettre à jour depuis la 0.9.2
+
+- **Rien à faire** : `Ctrl+R` ne faisait rien jusqu'ici ; les autres raccourcis, la configuration et les fichiers enregistrés ne changent pas.
+
+### Vérifications
+
+- `go vet` et `go test ./...` passent sous Linux.
+- Toute l'interface avec de vrais clusters : Elasticsearch 7.17.29 et 9.5.4, OpenSearch 2.11.1 et 3.9.0 — un index créé pendant le suivi de `_cat/indices`, un document indexé pendant celui de son décompte.
+- Les colonnes qui identifient une ligne de chaque commande `_cat` contrôlées sur les réponses d'Elasticsearch 9.5.4 et d'OpenSearch 3.9.0.
+- Un cluster plus lent que l'intervalle, un passage en échec, un compte refusé, deux clusters ouverts : vérifiés avec un serveur de substitution.
+
 ## 0.9.2 (bêta) — décembre 2026
 
 **En une phrase** : `Tab` complète les vrais noms d'index, d'alias et de data streams du cluster, puis les endpoints d'un index.

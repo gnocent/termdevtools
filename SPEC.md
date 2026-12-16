@@ -57,7 +57,7 @@ On launch, a connection screen lists the URLs of known clusters (no separate nam
 - **Several clusters in one session (`Ctrl+O`)**: `Ctrl+O` opens this same screen again in session, to switch to another cluster. Each connection stays open with all its state — requests, cursor, result, the panel that had the focus — until the program exits, with no maximum:
   - a cluster already open, marked `open connection` in the list, goes straight back to its screen as it was left, with no form and no new connection; its URL typed as a new connection does the same, the status bar saying the form's settings aren't applied: one connection per URL, the URL being what its requests are saved by (§3.2). To change the protection or the credentials of an open connection, quit and relaunch;
   - another cluster goes through the form, as at startup; a connection that fails leaves the one on screen as it was. `Esc` on the list goes back to the cluster the screen was opened from;
-  - switching cancels nothing: a request in progress, read or write, runs to completion; its answer lands in its own cluster's panels, and the status bar on screen says it came, naming that cluster. `Esc` only abandons the request of the cluster on screen;
+  - switching cancels nothing: a request in progress, read or write, runs to completion; its answer lands in its own cluster's panels, and the status bar on screen says it came, naming that cluster. `Esc` only abandons the request of the cluster on screen. The watch mode (§3.3) is the exception: paused while its cluster is off screen, it runs again as soon as it is back;
   - like the other shortcuts acting on the panels, `Ctrl+O` waits for a popup (help, recipes, confirmation) or the search bar to close;
   - the language switched with `F3` on one connection applies to the connection screen and to the other connections as soon as they are back on screen;
   - a save that fails on switching doesn't stop it: the left panel stays in memory, saved again on exit, and the failure is said at once on the connection screen, then on the cluster's status bar;
@@ -133,6 +133,17 @@ On launch, a connection screen lists the URLs of known clusters (no separate nam
 - Result history: No.
 - Handling large responses: manual scroll with up/down keys. Indenting and colorizing are done outside the interface's own goroutine, which stays responsive meanwhile. A response larger than 64 MB is not displayed: the request is reported as failed, with the advice to narrow it down (`filter_path`, `size`, `h=`) — loaded whole, it would exhaust memory before anything could be shown. The duration reported covers the whole response, body included.
 - Displaying errors (invalid request, unreachable cluster, timeout): in the status bar.
+- **Watch mode (`Ctrl+R`)**: runs the request under the cursor again every N seconds and highlights what changed. A one-line field asks for N — a whole number from 1 to 3600, 5 at first, then the last one used in the session; no setting in `config.yaml`.
+  - **Reads only**: a request that writes (the classification of §5) is refused whatever the cluster's protection. The classification ignores the cost: a heavy search can be watched.
+  - **The request is frozen** when the watch starts, variables included: the editor can be used meanwhile. `Ctrl+E` stops the watch, even if the request it was pressed on turns out to be invalid or is not confirmed.
+  - **The next run starts N seconds after the answer**: never two requests of the watch at once, however slow the cluster.
+  - **What is highlighted**, in reverse video: the values that differ from the previous run, and the new lines. What is gone is counted in the status bar (`changes: 6, gone: 1`). Highlighting is for the screen only: exports and clipboard copies hold the text alone. Response headers are not compared.
+  - **In a text answer**, a line found as it was, wherever it moved, has not changed. The others are recognized by the columns that identify them (`index`, `shard` and `prirep` for `_cat/shards`, `index` for `_cat/indices`...), which takes the header line (`?v`); without it, or on another command, by the first columns that tell the lines apart — a changed line may then count as a new one and a gone one.
+  - **In a JSON answer**, values are compared by their path, array elements by their position: one inserted at the start of an array highlights those after it. `took` changes with every `_search`, and is highlighted, like the time in `_cat/health`.
+  - **Above 1 MiB**, the answer is refreshed without being compared, and the status bar says so.
+  - **On screen**: the title of the panel says that the watch is on, its interval and the time of the last successful run; the scrolling stays where it is from one run to the next. A message of the status bar (a save, a search) lasts until the next run.
+  - **A run that fails** (no answer, or a status from 400 up) leaves the last good result on screen, without highlighting, its time in the title; the status bar gives the error and the watch goes on. It stops on 401 and 403 — repeating a refused password may lock an account — and when the very first run fails, then displayed like any request's.
+  - **Another cluster on screen (`Ctrl+O`)** pauses the watch; it runs again at once on the way back.
 - **Redirections**: a `3xx` answer is displayed for what it is — its status, and its `Location` header among the headers — never followed (§5).
 - **Nothing displayed is interpreted by the terminal**: a response body, its headers or an error message may hold escape sequences (writing to the clipboard, retitling the window, hiding text); the display library never writes a control character to the screen, which a test checks for every way in (`ui/terminal_safety_test.go`).
 - **Export (`Ctrl+S`, right panel focused)**: writes the currently displayed result (request reminder included) into the `exports/` subfolder of the user's configuration directory (§9.1, created if needed), a timestamped filename followed by a random number (`YYYYMMDD-HHMMSS-<number>`), so that two exports in the same second, from one session or two, never overwrite each other, `.json` extension if the response body is valid JSON, `.txt` otherwise — note that the leading `#` reminder line means the exported `.json` file isn't itself strictly valid JSON, a deliberate trade-off for traceability. Confirmation (with path) shown in the status bar; error (e.g. nothing to export) shown the same way.
@@ -145,6 +156,7 @@ The status bar reminds the main shortcuts, as far as its message leaves room for
 | Action | Key | Status |
 |---|---|---|
 | Execute the request under the cursor | `Ctrl+E` (`Ctrl+Enter` also works on terminals that report it) | Defined |
+| Watch the request under the cursor; stop | `Ctrl+R` in the left panel, then the interval in seconds; `Ctrl+R` (from either panel) or `Esc` stops (§3.3) | Defined |
 | Abandon the request in progress | `Esc`, when no popup, search bar or completion list takes it (§3.2) | Defined |
 | Switch focus left ↔ right panel | `Ctrl+←`/`Ctrl+→` (or `Alt+←`/`Alt+→`) | Defined |
 | Quit the application (auto-saves the left panel of every open connection, §3.2) | `Ctrl+C` | Defined |
@@ -237,7 +249,7 @@ What isn't done, by choice or not yet:
 3. ~~**Extended authentication**~~ — delivered in 0.7: API key in its `encoded` form and Bearer tokens (§3.0, §5). The Cloud ID is moved to the "not scheduled" items below; SigV4 stays out.
 4. ~~**Production guardrails**~~ — delivered in 0.7.3: a per-cluster protection (`none`, `confirm`, `read_only`) chosen in the connection form, confirmation or refusal of the requests that write, a banner with a label (§3.0, §3.1, §5). A protection enforced by a team is moved to "not scheduled" below.
 5. ~~**Secrets without retyping, first tier**~~ — delivered in 0.7.4: `secret_env` and `secret_file` on a cluster's entry, read on opening the connection form (§3.0, §5). An opt-in OS keychain is a separate, later decision (it changes the "no secret ever persisted" promise of §5).
-6. **Watch mode** *(planned for 0.9.3)* — re-run the request under the cursor every N seconds and highlight what changed.
+6. ~~**Watch mode**~~ — delivered in 0.9.3: `Ctrl+R` runs the request under the cursor again every N seconds and highlights the values that changed (§3.3). Left for later: comparing with the first run, stopping on a condition ("until green"), several watches at once.
 7. ~~**Cancel a running request, live timer**~~ — delivered in 0.7.5: `Esc` abandons the request in progress, a newer request cancels a read still in flight, and the status bar counts the seconds of the wait (§3.1, §3.2).
 8. **Diff between two runs** of the same request.
 9. **Cluster "top" screen** — health, nodes, unassigned/relocating shards, running tasks, thread-pool rejections, auto-refreshed.
@@ -355,6 +367,9 @@ termdevtools/
 │   ├── completion.go       // prefix filtering, h=/s= detection for _cat commands
 │   ├── recipes.go          // recipe catalog popup (F8)
 │   ├── result.go           // right panel (TextView + JSON highlighting)
+│   ├── watch.go            // watch mode (Ctrl+R): interval field, runs, stop
+│   ├── watch_diff.go       // what changed between two text answers (_cat)
+│   ├── watch_diff_json.go  // what changed between two JSON answers
 │   ├── header.go           // first line of the main screen: product, URL, user, protection
 │   ├── theme.go            // the palette, applied to tview and to the color tags
 │   └── statusbar.go        // last line of the main screen: message + shortcuts

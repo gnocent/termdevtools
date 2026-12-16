@@ -11,6 +11,7 @@ Kibana's **DevTools** view in a terminal, to query an Elasticsearch or OpenSearc
 > [!IMPORTANT]
 > **What's new, release by release** — details and known limits in the [changelog](CHANGELOG.md)
 >
+> - **0.9.2** — `Tab` completes the names of the cluster's indices, aliases and data streams, then the endpoints of an index (`logs/_se`).
 > - **0.9.1** — `F12` opens the requests in your own editor (Vim, Neovim…), `Ctrl+U` deletes a line, Go 1.27.5.
 > - **0.9.0** — a new look: fixed colors, a header with the product and the cluster, methods colored in the editor, a `▼` when there is more to scroll to.
 > - **0.8.1** — `F1` gives the tool's version and the cluster's; `F2` and `F9` copy in any terminal on a Mac.
@@ -36,7 +37,7 @@ Kibana's **DevTools** view in a terminal, to query an Elasticsearch or OpenSearc
 - **Execute at cursor** (`Ctrl+E`): several requests live in the editor, the one under the cursor is sent.
 - **Recipe catalog** (`F8`): about a hundred ready-made requests for the usual investigations, filtered as you type; add your own.
 - **Adapts to the cluster**: Elasticsearch 7.17 to 9.x, OpenSearch 2.x and 3.x, detected at connection; only what exists on that cluster is offered.
-- **Auto-completion** (`Tab`) of endpoints and of `_cat` columns (`h=`, `s=`), the latter asked from the cluster itself.
+- **Auto-completion** (`Tab`) of endpoints, of the names of your indices, aliases and data streams, and of `_cat` columns (`h=`, `s=`); names and columns are asked from the cluster itself.
 - **Several clusters in one session** (`Ctrl+O`): a request in progress carries on off screen, the status bar says when its answer comes.
 - **Production guardrails**, cluster by cluster: writes confirmed or refused, a red or yellow header with a label such as `PROD`.
 - **Readable at a glance**: a header with the product, the URL and the user, fixed colors whatever the terminal, colored methods (`DELETE` in red), a `▼` when there is more to scroll to.
@@ -99,7 +100,7 @@ Every setting and every file: [guide, §5 and §6](INSTALL.md#5-settings-configy
 | Edit the requests in your own editor (`$VISUAL`, `$EDITOR`) | `F12` (a graphical editor needs its wait option: `code -w`) |
 | Save (left) / export (right) | `Ctrl+S` |
 | Recipe catalog | `F8` |
-| Complete an endpoint or a column | `Tab`, `F10` or `Ctrl+Space` |
+| Complete an endpoint, an index name or a column | `Tab`, `F10` or `Ctrl+Space` |
 | Reformat the JSON under the cursor | `F4` |
 | Copy the request as a `curl` command | `F9` |
 | Reload your files (variables, recipes, endpoints) | `F7` |

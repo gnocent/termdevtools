@@ -250,13 +250,6 @@ func unknownIndexEndpoint(path string, status int, body string) bool {
 		strings.Contains(body, "mapping type name [_")
 }
 
-// Index endpoints for which the checks below can't be applied as is, per
-// distribution, each with the reason.
-var (
-	// Hidden from a distribution, yet a GET answers 200 there.
-	hiddenIndexEndpointAnswering = map[refdata.Distribution]map[string]string{}
-)
-
 // TestIndexEndpointsOnRealClusters checks, both ways, every embedded line
 // that takes an index name — "{index}/_search", "_cat/shards/{index}" —
 // against every cluster, with a throwaway index: one offered for a cluster
@@ -303,7 +296,7 @@ func TestIndexEndpointsOnRealClusters(t *testing.T) {
 					continue
 				}
 				status, body := request(t, "GET", cl.URL+"/"+path)
-				if status == 200 && hiddenIndexEndpointAnswering[tg.Distribution][path] == "" {
+				if status == 200 {
 					t.Errorf("%s is hidden but works: HTTP 200 %.120s", path, body)
 				}
 			}

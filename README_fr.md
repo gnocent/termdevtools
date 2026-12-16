@@ -11,6 +11,7 @@ La vue **DevTools** de Kibana dans un terminal, pour interroger un cluster Elast
 > [!IMPORTANT]
 > **Nouveautés, version par version** — détail et limites connues dans le [journal des versions](CHANGELOG_fr.md)
 >
+> - **0.9.2** — `Tab` complète les noms d'index, d'alias et de data streams du cluster, puis les endpoints d'un index (`logs/_se`).
 > - **0.9.1** — `F12` ouvre les requêtes dans votre propre éditeur (Vim, Neovim…), `Ctrl+U` supprime une ligne, Go 1.27.5.
 > - **0.9.0** — un nouvel habillage : couleurs fixes, en-tête avec le produit et le cluster, méthodes colorées dans l'éditeur, `▼` quand il reste de quoi défiler.
 > - **0.8.1** — `F1` donne la version de l'outil et celle du cluster ; `F2` et `F9` copient dans n'importe quel terminal sur Mac.
@@ -36,7 +37,7 @@ La vue **DevTools** de Kibana dans un terminal, pour interroger un cluster Elast
 - **Exécution au curseur** (`Ctrl+E`) : plusieurs requêtes cohabitent dans l'éditeur, celle sous le curseur part.
 - **Catalogue de recettes** (`F8`) : une centaine de requêtes prêtes à l'emploi pour les investigations courantes, filtrées à la frappe ; ajoutez les vôtres.
 - **S'adapte au cluster** : Elasticsearch 7.17 à 9.x, OpenSearch 2.x et 3.x, détectés à la connexion ; seul ce qui existe sur ce cluster est proposé.
-- **Auto-complétion** (`Tab`) des endpoints et des colonnes `_cat` (`h=`, `s=`), ces dernières demandées au cluster lui-même.
+- **Auto-complétion** (`Tab`) des endpoints, des noms de vos index, alias et data streams, et des colonnes `_cat` (`h=`, `s=`) ; noms et colonnes sont demandés au cluster lui-même.
 - **Plusieurs clusters dans une session** (`Ctrl+O`) : une requête en cours continue hors écran, la barre de statut signale sa réponse.
 - **Garde-fous de production**, cluster par cluster : écritures confirmées ou refusées, en-tête rouge ou jaune avec un libellé comme `PROD`.
 - **Lisible d'un coup d'œil** : en-tête avec le produit, l'URL et l'utilisateur, couleurs fixes quel que soit le terminal, méthodes colorées (`DELETE` en rouge), `▼` quand il reste de quoi défiler.
@@ -99,7 +100,7 @@ Chaque réglage et chaque fichier : [guide, §5 et §6](INSTALL_fr.md#5-réglage
 | Modifier les requêtes dans votre propre éditeur (`$VISUAL`, `$EDITOR`) | `F12` (un éditeur graphique a besoin de son option d'attente : `code -w`) |
 | Sauvegarder (gauche) / exporter (droite) | `Ctrl+S` |
 | Catalogue de recettes | `F8` |
-| Compléter un endpoint ou une colonne | `Tab`, `F10` ou `Ctrl+Espace` |
+| Compléter un endpoint, un nom d'index ou une colonne | `Tab`, `F10` ou `Ctrl+Espace` |
 | Reformater le JSON sous le curseur | `F4` |
 | Copier la requête en commande `curl` | `F9` |
 | Recharger vos fichiers (variables, recettes, endpoints) | `F7` |

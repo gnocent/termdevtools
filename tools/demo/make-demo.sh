@@ -170,7 +170,7 @@ Set TypingSpeed 45ms
 Set WaitTimeout 20s
 # Fewer frames than VHS's default 50 per second, which a slower machine
 # can't capture in time: playback then runs faster than the pauses below.
-# A busy machine can still cause it: the gif should last about 60 seconds.
+# A busy machine can still cause it: the gif should last about 75 seconds.
 Set Framerate 20
 
 Hide
@@ -220,6 +220,20 @@ Sleep 900ms
 Ctrl+E
 Wait+Screen /app-logs-2026/
 Sleep 2800ms
+
+# The same request replayed every 2 seconds, what changed highlighted.
+Ctrl+R
+Wait+Screen /Replay every/
+Sleep 1000ms
+Backspace
+Type "2"
+Sleep 600ms
+Enter
+Wait+Screen /changes: [1-9]/
+Sleep 4500ms
+Ctrl+R
+Wait+Screen /watch stopped/
+Sleep 1500ms
 
 # The recipe catalog.
 Hide
@@ -321,6 +335,13 @@ Enter
 Wait+Screen /nothing was sent/
 Sleep 3500ms
 EOF
+
+# Orders keep coming in while it records: the watch has something to show.
+while sleep 1; do
+  es POST "orders/_doc?refresh=true" '{"order_id": "ORD-2000", "status": "paid", "total": 42.50, "created_at": "2026-10-21"}' || true
+done &
+orders=$!
+trap 'kill "$orders" 2>/dev/null || true; rm -rf "$work"' EXIT
 
 cd "$work"
 vhs demo.tape

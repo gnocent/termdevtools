@@ -126,9 +126,15 @@ type App struct {
 	result *ResultView
 	status *StatusBar
 
-	root       *tview.Flex
-	mainFlex   *tview.Flex
-	searchBar  *tview.InputField
+	root      *tview.Flex
+	mainFlex  *tview.Flex
+	searchBar *tview.InputField
+	watch     *watchPrompt
+	// watching is the watch in progress, nil when there is none.
+	watching *watchRun
+	// watchUnit is what one second of the watch interval lasts: a field so
+	// that tests can shorten it.
+	watchUnit  time.Duration
 	leftWeight int
 
 	completionList        *tview.List
@@ -192,6 +198,7 @@ func NewApp(tapp *tview.Application, cr ConnectResult, cfg *config.Config, paths
 		cfg:              cfg,
 		timeout:          time.Duration(cfg.DefaultTimeoutSeconds) * time.Second,
 		namesTimeout:     nameTimeout,
+		watchUnit:        time.Second,
 		exportsDir:       paths.Exports,
 		msgs:             msgs,
 		editor:           NewEditor(msgs),
@@ -241,6 +248,7 @@ func NewApp(tapp *tview.Application, cr ConnectResult, cfg *config.Config, paths
 
 	a.searchBar = tview.NewInputField().SetLabel(msgs.SearchLabel)
 	a.searchBar.SetDoneFunc(a.handleSearchDone)
+	a.watch = newWatchPrompt(a)
 
 	a.completionList = tview.NewList().ShowSecondaryText(false)
 	a.completionList.SetBorder(true).SetBorderColor(themeAccent).SetTitle(msgs.CompletionTitle)
@@ -314,6 +322,7 @@ func NewApp(tapp *tview.Application, cr ConnectResult, cfg *config.Config, paths
 		AddItem(a.header.Widget(), 1, 0, false).
 		AddItem(a.mainFlex, 0, 1, true).
 		AddItem(a.searchBar, 0, 0, false).
+		AddItem(a.watch.field, 0, 0, false).
 		AddItem(a.completionList, 0, 0, false).
 		AddItem(a.status.Widget(), 1, 0, false)
 
@@ -466,6 +475,10 @@ func (a *App) show() {
 	default:
 		a.focusResultPanel()
 	}
+	// The watch waited while off screen: its pass goes at once.
+	if w := a.watching; w != nil && w.waiting {
+		a.watchPass(w)
+	}
 }
 
 func (a *App) handleGlobalKeys(event *tcell.EventKey) *tcell.EventKey {
@@ -522,11 +535,17 @@ func (a *App) handleGlobalKeys(event *tcell.EventKey) *tcell.EventKey {
 	if a.searchBar.HasFocus() {
 		return event // the search bar handles Enter/Escape itself
 	}
+	if a.watch.field.HasFocus() {
+		return event // the interval field handles Enter/Escape itself
+	}
 	if a.completionList.HasFocus() {
 		return event // the completion list handles Enter/Escape/Tab itself
 	}
 
 	switch {
+	case event.Key() == tcell.KeyEscape && a.watching != nil:
+		a.stopWatch(true)
+		return nil
 	case event.Key() == tcell.KeyEscape && a.running != nil:
 		// Only once nothing else above has taken Esc: closing a popup or the
 		// search bar never abandons a request.
@@ -535,6 +554,13 @@ func (a *App) handleGlobalKeys(event *tcell.EventKey) *tcell.EventKey {
 	case isExecuteShortcut(event):
 		if a.focusedIsEditor {
 			a.executeCurrent()
+		}
+		return nil
+	case event.Key() == tcell.KeyCtrlR:
+		if a.watching != nil {
+			a.stopWatch(true)
+		} else if a.focusedIsEditor {
+			a.openWatch()
 		}
 		return nil
 	case isShrinkShortcut(event):
@@ -845,33 +871,49 @@ func (a *App) handleSearchDone(key tcell.Key) {
 	}
 }
 
-func (a *App) executeCurrent() {
+// currentRequest reads the request under the cursor — variables substituted,
+// body validated. On failure the error is on the status bar and ok is false.
+func (a *App) currentRequest() (method, path string, body []byte, ok bool) {
 	req, err := parser.RequestAtLine(a.editor.Text(), a.editor.CursorLine())
 	if err != nil {
 		a.status.SetError(err.Error())
-		return
+		return "", "", nil, false
 	}
-	path, body, err := a.resolveRequest(req)
+	path, body, err = a.resolveRequest(req)
 	if err != nil {
 		a.status.SetError(err.Error())
-		return
+		return "", "", nil, false
 	}
 	if err := parser.ValidateBody(body); err != nil {
 		a.status.SetError(err.Error())
+		return "", "", nil, false
+	}
+	return req.Method, path, body, true
+}
+
+func (a *App) executeCurrent() {
+	if a.watching != nil {
+		a.stopWatch(false)
+		// The "Esc: stop watching" hint must not outlive the watch, should a
+		// confirmation then be cancelled.
+		a.status.SetIdle()
+	}
+	method, path, body, ok := a.currentRequest()
+	if !ok {
 		return
 	}
 	// Checked last: a request refused for another reason is never confirmed.
-	if !esclient.IsRead(req.Method, path) {
+	if !esclient.IsRead(method, path) {
 		switch a.protection {
 		case config.ProtectionReadOnly:
-			a.status.SetError(fmt.Sprintf(a.msgs.ErrReadOnlyWriteFmt, req.Method, path))
+			a.status.SetError(fmt.Sprintf(a.msgs.ErrReadOnlyWriteFmt, method, path))
 			return
 		case config.ProtectionConfirm:
-			a.confirmWrite(req.Method, path, body)
+			a.confirmWrite(method, path, body)
 			return
 		}
 	}
-	a.send(req.Method, path, body)
+	a.send(method, path, body)
 }
 
 // runningRequest is a request sent whose answer is awaited (App.running).
@@ -895,6 +937,45 @@ const elapsedTick = time.Second
 // send executes a request ready to go — the one under the cursor, variables
 // substituted, body validated — and displays its result.
 func (a *App) send(method, path string, body []byte) {
+	a.stopWatch(false)
+	a.status.SetRunning()
+	a.launch(method, path, body, func(result *esclient.Result, err error) func() {
+		// Indenting and colorizing a large response takes time: done here,
+		// not in the interface's goroutine, which it would freeze.
+		var rendered renderedResult
+		if err == nil {
+			rendered = renderResult(method, path, result.Headers, result.Body)
+		}
+		return func() {
+			// Off screen too, the answer lands in this App's own panels; the
+			// cluster on screen says it came.
+			if a.host != nil {
+				a.host.answered(a)
+			}
+			a.showAnswer(method, path, result, err, rendered)
+		}
+	})
+}
+
+// showAnswer displays an answer as a new result: its search starts from the
+// top again.
+func (a *App) showAnswer(method, path string, result *esclient.Result, err error, rendered renderedResult) {
+	a.resultSearchLine = -1
+	if err != nil {
+		a.status.SetError(err.Error())
+		a.result.ShowError(method, path, err.Error())
+		return
+	}
+	a.status.SetResult(result.StatusCode, result.Duration)
+	a.result.display(rendered)
+}
+
+// launch sends the request in the background. prepare runs in the request's
+// goroutine, once the answer is in (formatting a large one), and returns the
+// function that displays it: run in the interface's goroutine, only if this
+// answer is still the one expected (neither replaced nor abandoned). The
+// status bar's message at the call is the one the elapsed time replaces.
+func (a *App) launch(method, path string, body []byte, prepare func(*esclient.Result, error) func()) {
 	// A read still in flight is cancelled: its answer would no longer be
 	// displayed, and a heavy search would keep loading the cluster. A write
 	// is left to finish — cut short, no one could tell whether it went
@@ -902,7 +983,6 @@ func (a *App) send(method, path string, body []byte) {
 	if a.running != nil && a.running.read {
 		a.running.cancel()
 	}
-	a.status.SetRunning()
 	a.execution++
 	execution := a.execution
 	ctx, cancel := context.WithTimeout(context.Background(), a.timeout)
@@ -913,12 +993,7 @@ func (a *App) send(method, path string, body []byte) {
 	go func() {
 		defer cancel()
 		result, err := a.client.Execute(ctx, method, path, body)
-		// Indenting and colorizing a large response takes time: done here,
-		// not in the interface's goroutine, which it would freeze.
-		var rendered renderedResult
-		if err == nil {
-			rendered = renderResult(method, path, result.Headers, result.Body)
-		}
+		display := prepare(result, err)
 
 		a.tapp.QueueUpdateDraw(func() {
 			if a.running == req {
@@ -930,20 +1005,7 @@ func (a *App) send(method, path string, body []byte) {
 				// abandoned (Esc), which the status bar already says.
 				return
 			}
-			// Off screen too, the answer lands in this App's own panels; the
-			// cluster on screen says it came.
-			if a.host != nil {
-				a.host.answered(a)
-			}
-			// A new result: its search starts from the top again.
-			a.resultSearchLine = -1
-			if err != nil {
-				a.status.SetError(err.Error())
-				a.result.ShowError(method, path, err.Error())
-				return
-			}
-			a.status.SetResult(result.StatusCode, result.Duration)
-			a.result.display(rendered)
+			display()
 		})
 	}()
 }
@@ -963,7 +1025,12 @@ func (a *App) showElapsed(ctx context.Context, req *runningRequest) {
 				if a.running != req || a.status.Version() != req.status {
 					return
 				}
-				a.status.SetRunningFor(time.Since(req.started))
+				if a.watching != nil && a.watching.req == req {
+					// Esc doesn't abandon this run alone: it stops the watch.
+					a.status.SetWarning(fmt.Sprintf(a.msgs.WatchRunningForFmt, int(time.Since(req.started)/time.Second)))
+				} else {
+					a.status.SetRunningFor(time.Since(req.started))
+				}
 				req.status = a.status.Version()
 			})
 		}
@@ -1685,6 +1752,7 @@ func (a *App) applyLanguage() {
 	a.result.SetLanguage(a.msgs)
 	a.status.SetLanguage(a.msgs)
 	a.searchBar.SetLabel(a.msgs.SearchLabel)
+	a.watch.setLanguage(a.msgs)
 	a.updateCompletionTitle()
 	a.helpView.SetTitle(a.msgs.HelpViewTitle)
 	a.helpView.SetText(a.helpText())

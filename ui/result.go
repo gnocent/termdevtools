@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"regexp"
@@ -33,6 +34,12 @@ type ResultView struct {
 	isJSON        bool
 	msgs          *i18n.Strings
 
+	// The watch mode's note in the title: the interval, and when the result
+	// was last refreshed.
+	watching     bool
+	watchSeconds int
+	watchAt      time.Time
+
 	// The lines of plain (lowercased) and of displayedText, split on first
 	// use by search and kept until the next result: each "next match"
 	// would otherwise split, and lowercase, the whole result again.
@@ -47,6 +54,57 @@ type ResultView struct {
 type renderedResult struct {
 	plain, displayed string
 	isJSON           bool
+
+	// What highlighted needs to rebuild displayed: the request reminder,
+	// colorized, and its length in plain.
+	header    string
+	headerLen int
+}
+
+// body is the displayed text without the request reminder and its headers:
+// what the watch mode compares, and the offsets of its marks refer to.
+func (res renderedResult) body() string {
+	return res.plain[res.headerLen:]
+}
+
+// highlighted is res with the marked parts of its body (see body) in reverse
+// video. plain is left as it is: neither export nor search sees the marks.
+// Touches no widget: safe to call from any goroutine.
+func (res renderedResult) highlighted(marks []mark) renderedResult {
+	if len(marks) == 0 {
+		return res
+	}
+	body := res.body()
+	var b strings.Builder
+	b.WriteString(res.header)
+	if res.isJSON {
+		colorizeJSONMarked(&b, body, marks)
+	} else {
+		writeMarked(&b, body, 0, marks)
+	}
+	res.displayed = b.String()
+	return res
+}
+
+// writeMarked writes text, escaped for tview, with the parts that marks cover
+// in reverse video. text is body[base:base+len(text)]; marks are in order,
+// without overlap. Each piece is escaped by itself: a tag always lies between
+// two pieces, so a "[" ending one can't join the characters starting the next
+// to make a color tag that was never in the text.
+func writeMarked(b *strings.Builder, text string, base int, marks []mark) {
+	end := base + len(text)
+	pos := base
+	i := sort.Search(len(marks), func(i int) bool { return marks[i].end > base })
+	for ; i < len(marks) && marks[i].start < end; i++ {
+		start, stop := max(marks[i].start, base), min(marks[i].end, end)
+		if start >= stop {
+			continue
+		}
+		b.WriteString(tview.Escape(text[pos-base : start-base]))
+		b.WriteString("[::r]" + tview.Escape(text[start-base:stop-base]) + "[::-]")
+		pos = stop
+	}
+	b.WriteString(tview.Escape(text[pos-base:]))
 }
 
 // OnFocus registers f to be called whenever the panel receives the focus,
@@ -81,7 +139,30 @@ func (r *ResultView) Primitive() tview.Primitive {
 // the displayed result itself is untouched.
 func (r *ResultView) SetLanguage(msgs *i18n.Strings) {
 	r.msgs = msgs
-	r.view.SetTitle(msgs.ResultTitle)
+	r.setTitle()
+}
+
+// setTitle shows the title that goes with the state: the ordinary one, or
+// the watch mode's.
+func (r *ResultView) setTitle() {
+	if r.watching {
+		r.view.SetTitle(fmt.Sprintf(r.msgs.ResultWatchTitleFmt, r.watchSeconds, r.watchAt.Format("15:04:05")))
+		return
+	}
+	r.view.SetTitle(r.msgs.ResultTitle)
+}
+
+// setWatch shows in the title that the request is run again every seconds
+// seconds, and when it last was.
+func (r *ResultView) setWatch(seconds int, at time.Time) {
+	r.watching, r.watchSeconds, r.watchAt = true, seconds, at
+	r.setTitle()
+}
+
+// clearWatch gives the title its ordinary form back.
+func (r *ResultView) clearWatch() {
+	r.watching = false
+	r.setTitle()
 }
 
 // PlainText returns the currently displayed content, without color tags —
@@ -165,9 +246,9 @@ func renderResult(method, path string, headers http.Header, body []byte) rendere
 	coloredHeader := colorizeReminder(method, path, headers)
 	var buf bytes.Buffer
 	if err := json.Indent(&buf, body, "", "  "); err == nil {
-		return renderedResult{plain: header + buf.String(), displayed: coloredHeader + colorizeJSON(buf.String()), isJSON: true}
+		return renderedResult{plain: header + buf.String(), displayed: coloredHeader + colorizeJSON(buf.String()), isJSON: true, header: coloredHeader, headerLen: len(header)}
 	}
-	return renderedResult{plain: header + string(body), displayed: coloredHeader + tview.Escape(string(body))}
+	return renderedResult{plain: header + string(body), displayed: coloredHeader + tview.Escape(string(body)), header: coloredHeader, headerLen: len(header)}
 }
 
 // display shows a prepared result, from the top.
@@ -176,6 +257,17 @@ func (r *ResultView) display(res renderedResult) {
 	r.searchLines, r.displayedLines = nil, nil
 	r.view.SetText(r.displayedText)
 	r.view.ScrollToBeginning()
+}
+
+// refresh shows a prepared result like display, but leaves the scrolling
+// where it is, for the watch mode's reruns: a panel jumped to the end
+// (End) stays at that row rather than following the end of a longer result.
+func (r *ResultView) refresh(res renderedResult) {
+	r.plain, r.displayedText, r.isJSON = res.plain, res.displayed, res.isJSON
+	r.searchLines, r.displayedLines = nil, nil
+	row, column := r.view.GetScrollOffset()
+	r.view.SetText(r.displayedText)
+	r.view.ScrollTo(row, column)
 }
 
 // ShowError displays an error message in red. method and path identify the
@@ -286,40 +378,44 @@ var jsonTokenRe = regexp.MustCompile(`"(?:\\.|[^"\\])*"|-?\d+(?:\.\d+)?(?:[eE][+
 // characters in the content are escaped (tview convention).
 func colorizeJSON(text string) string {
 	var b strings.Builder
+	colorizeJSONMarked(&b, text, nil)
+	return b.String()
+}
+
+// colorizeJSONMarked is colorizeJSON writing to b, with the parts of text
+// that marks cover in reverse video — each keeping its color.
+func colorizeJSONMarked(b *strings.Builder, text string, marks []mark) {
 	last := 0
 	for _, loc := range jsonTokenRe.FindAllStringIndex(text, -1) {
 		start, end := loc[0], loc[1]
-		b.WriteString(tview.Escape(text[last:start]))
+		writeMarked(b, text[last:start], last, marks)
 		tok := text[start:end]
 
+		color := ""
 		switch {
 		case strings.HasPrefix(tok, `"`):
+			color = "green"
 			if isKeyToken(text, end) {
-				b.WriteString("[aqua]")
-			} else {
-				b.WriteString("[green]")
+				color = "aqua"
 			}
-			b.WriteString(tview.Escape(tok))
-			b.WriteString("[white]")
 		case len(tok) == 1 && strings.ContainsRune("{}[],:", rune(tok[0])):
-			b.WriteString(tview.Escape(tok))
 		case tok == "true" || tok == "false":
-			b.WriteString("[fuchsia]")
-			b.WriteString(tok)
-			b.WriteString("[white]")
+			color = "fuchsia"
 		case tok == "null":
-			b.WriteString("[gray]")
-			b.WriteString(tok)
-			b.WriteString("[white]")
+			color = "gray"
 		default: // number
-			b.WriteString("[yellow]")
-			b.WriteString(tok)
+			color = "yellow"
+		}
+		if color != "" {
+			b.WriteString("[" + color + "]")
+		}
+		writeMarked(b, tok, start, marks)
+		if color != "" {
 			b.WriteString("[white]")
 		}
 		last = end
 	}
-	b.WriteString(tview.Escape(text[last:]))
-	return b.String()
+	writeMarked(b, text[last:], last, marks)
 }
 
 // isKeyToken reports whether the string ending at pos is followed (after

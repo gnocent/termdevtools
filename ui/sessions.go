@@ -50,6 +50,9 @@ type Sessions struct {
 	// exitWarned is set once quitting has been refused because a left panel
 	// couldn't be saved: the next Ctrl+C quits regardless.
 	exitWarned bool
+	// watchSeconds is the last watch interval validated, 0 before any
+	// (App.lastWatchSeconds).
+	watchSeconds int
 }
 
 // NewSessions builds the program's screens, starting on the connection

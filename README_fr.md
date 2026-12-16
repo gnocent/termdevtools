@@ -11,6 +11,7 @@ La vue **DevTools** de Kibana dans un terminal, pour interroger un cluster Elast
 > [!IMPORTANT]
 > **Nouveautés, version par version** — détail et limites connues dans le [journal des versions](CHANGELOG_fr.md)
 >
+> - **0.9.3** — mode watch : `Ctrl+R` rejoue une requête toutes les N secondes et surligne ce qui a changé.
 > - **0.9.2** — `Tab` complète les noms d'index, d'alias et de data streams du cluster, puis les endpoints d'un index (`logs/_se`).
 > - **0.9.1** — `F12` ouvre les requêtes dans votre propre éditeur (Vim, Neovim…), `Ctrl+U` supprime une ligne, Go 1.27.5.
 > - **0.9.0** — un nouvel habillage : couleurs fixes, en-tête avec le produit et le cluster, méthodes colorées dans l'éditeur, `▼` quand il reste de quoi défiler.
@@ -26,7 +27,7 @@ La vue **DevTools** de Kibana dans un terminal, pour interroger un cluster Elast
 
 ## Démo
 
-<p align="center"><img src="demotermdevtools.gif" alt="Démo animée : connexion à un cluster de production dont le mot de passe est lu dans une variable d'environnement, requête, complétion d'un endpoint et de colonnes _cat, recette du catalogue, complétion du nom d'un index puis de son endpoint _search, recherche reformatée puis fouillée, bascule vers un OpenSearch et retour, puis un DELETE sur le cluster de production arrêté par la confirmation"></p>
+<p align="center"><img src="demotermdevtools.gif" alt="Démo animée : connexion à un cluster de production dont le mot de passe est lu dans une variable d'environnement, requête, complétion d'un endpoint et de colonnes _cat, la même requête rejouée toutes les 2 secondes avec ce qui a changé surligné, recette du catalogue, complétion du nom d'un index puis de son endpoint _search, recherche reformatée puis fouillée, bascule vers un OpenSearch et retour, puis un DELETE sur le cluster de production arrêté par la confirmation"></p>
 
 > [!NOTE]
 > **Comment ce projet est fait.** Je ne suis pas développeur : j'écris les spécifications ([SPEC_fr.md](SPEC_fr.md)) et je vérifie le résultat ; le code est écrit par [Claude Code](https://claude.com/claude-code), en *vibe coding* pur, avec parfois l'aide de contributeurs. Ce qui compense : environ 400 tests automatiques, dont l'interface pilotée sur un écran simulé ; une CI sous Linux, Windows et macOS à chaque pull request ; chaque recette exécutée sur onze clusters réels ; une revue de sécurité indépendante avant les versions qui touchent aux secrets ou aux protections (0.7.3, 0.7.4, 0.8.0). C'est une **version bêta**, encore peu utilisée : ce qui a été vérifié, et ce qui ne l'a pas été, est dans [Sécurité](#sécurité).
@@ -35,6 +36,7 @@ La vue **DevTools** de Kibana dans un terminal, pour interroger un cluster Elast
 
 - **Deux panneaux** : à gauche, les requêtes façon Kibana Console (`MÉTHODE endpoint` + corps JSON), à droite le résultat formaté, avec le rappel de la requête et les en-têtes de réponse.
 - **Exécution au curseur** (`Ctrl+E`) : plusieurs requêtes cohabitent dans l'éditeur, celle sous le curseur part.
+- **Mode watch** (`Ctrl+R`) : la requête sous le curseur est rejouée toutes les N secondes, et ce qui a changé depuis le passage précédent est surligné — une relocalisation, un reindex, un cluster qui repasse au vert.
 - **Catalogue de recettes** (`F8`) : une centaine de requêtes prêtes à l'emploi pour les investigations courantes, filtrées à la frappe ; ajoutez les vôtres.
 - **S'adapte au cluster** : Elasticsearch 7.17 à 9.x, OpenSearch 2.x et 3.x, détectés à la connexion ; seul ce qui existe sur ce cluster est proposé.
 - **Auto-complétion** (`Tab`) des endpoints, des noms de vos index, alias et data streams, et des colonnes `_cat` (`h=`, `s=`) ; noms et colonnes sont demandés au cluster lui-même.
@@ -92,6 +94,7 @@ Chaque réglage et chaque fichier : [guide, §5 et §6](INSTALL_fr.md#5-réglage
 | Action | Touche |
 |---|---|
 | Exécuter la requête sous le curseur | `Ctrl+E` |
+| La rejouer toutes les N secondes en surlignant ce qui change ; arrêter | `Ctrl+R` |
 | Abandonner la requête en cours | `Echap` |
 | Ouvrir une autre connexion, revenir à une connexion ouverte | `Ctrl+O` (`Echap` pour revenir) |
 | Changer de panneau | `Ctrl+←` / `Ctrl+→` |

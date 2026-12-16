@@ -2,6 +2,37 @@
 
 # Journal des versions
 
+## 0.9.3 (bêta) — décembre 2026
+
+**En une phrase** : `Ctrl+R` rejoue la requête sous le curseur toutes les N secondes et surligne ce qui a changé.
+
+### Nouveautés
+
+- **Mode watch (`Ctrl+R`)** : saisissez l'intervalle (5 secondes par défaut), `Entrée`, et la requête est rejouée jusqu'à `Echap` ou `Ctrl+R`. Les valeurs qui diffèrent du passage précédent et les lignes nouvelles sont surlignées, ce qui a disparu est compté, et le défilement reste où vous l'avez laissé. Une ligne de `_cat` qui a seulement changé de place n'est pas surlignée.
+- **Pensé pour la production** : seules les requêtes qui lisent peuvent être suivies, jamais deux à la fois, et le suivi se met en pause quand un autre cluster est à l'écran (`Ctrl+O`). Un passage en échec laisse le dernier bon résultat affiché ; un compte refusé (401, 403) arrête le suivi.
+
+### À savoir avant de mettre à jour depuis la 0.9.2
+
+- **Rien à faire** : `Ctrl+R` ne faisait rien jusqu'ici ; les autres raccourcis, la configuration et les fichiers enregistrés ne changent pas.
+
+### Vérifications
+
+- `go vet` et `go test ./...` passent sous Linux.
+- Toute l'interface avec de vrais clusters : Elasticsearch 7.17.29 et 9.5.4, OpenSearch 2.11.1 et 3.9.0 — un index créé pendant le suivi de `_cat/indices`, un document indexé pendant celui de son décompte.
+- Les colonnes qui identifient une ligne de chaque commande `_cat` contrôlées sur les réponses d'Elasticsearch 9.5.4 et d'OpenSearch 3.9.0.
+- Un cluster plus lent que l'intervalle, un passage en échec, un compte refusé, deux clusters ouverts : vérifiés avec un serveur de substitution.
+- Une relecture des changements avant cette version a trouvé, corrigés avec leurs tests : deux réplicas d'un même shard pouvaient être pris l'un pour l'autre ; l'intervalle était retenu par cluster au lieu de l'être pour la session ; pendant un passage lent, la barre d'état disait qu'`Echap` abandonne la requête alors qu'il arrête le suivi.
+- `govulncheck` : aucune vulnérabilité connue.
+- Pas de relecture de sécurité. La nouveauté vis-à-vis du cluster est la requête que vous avez choisi de suivre, renvoyée avec le compte de la connexion, seulement si elle lit.
+
+### Limites connues
+
+- Lire ne veut pas dire léger : une recherche lourde peut être suivie, choisissez son intervalle en conséquence.
+- Un passage n'est comparé qu'au précédent, pas au premier. Les éléments d'un tableau JSON sont comparés par position : un élément inséré en tête fait surligner les suivants.
+- Une réponse de plus de 1 Mio est rafraîchie sans surlignage.
+- Le surlignage n'existe qu'à l'écran : la copie et les exports contiennent le résultat brut.
+- Non vérifié sur Elasticsearch 8.0.1 ni OpenSearch 2.0.1 : leurs conteneurs ne démarrent pas sur la machine de test.
+
 ## 0.9.2 (bêta) — décembre 2026
 
 **En une phrase** : `Tab` complète les vrais noms d'index, d'alias et de data streams du cluster, puis les endpoints d'un index.

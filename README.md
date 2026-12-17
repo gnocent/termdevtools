@@ -38,6 +38,7 @@ Kibana's **DevTools** view in a terminal, to query an Elasticsearch or OpenSearc
 - **Two panels**: requests on the left, Kibana Console style (`METHOD endpoint` + JSON body), the formatted result on the right, with a reminder of the request and the response headers.
 - **Execute at cursor** (`Ctrl+E`): several requests live in the editor, the one under the cursor is sent.
 - **Watch mode** (`Ctrl+R`): the request under the cursor runs again every N seconds, and what changed since the previous run is highlighted — a relocation, a reindex, a cluster turning green.
+- **Diff with the previous run** (`Ctrl+D`): the result is compared with the last execution of the same request, what changed highlighted — to see what a setting, a reindex or an upgrade did. Kept in memory only.
 - **Recipe catalog** (`F8`): about a hundred ready-made requests for the usual investigations, filtered as you type; add your own.
 - **Execution history** (`Ctrl+P`): what you ran on this cluster, when, and with what result, kept from one session to the next; filter, `Enter`, and the request is back in the editor.
 - **Adapts to the cluster**: Elasticsearch 7.17 to 9.x, OpenSearch 2.x and 3.x, detected at connection; only what exists on that cluster is offered.
@@ -104,6 +105,7 @@ Every setting and every file: [guide, §5 and §6](INSTALL.md#5-settings-configy
 | Delete the line under the cursor (undo, redo) | `Ctrl+U` (`Ctrl+Z`, `Ctrl+Y`) |
 | Edit the requests in your own editor (`$VISUAL`, `$EDITOR`) | `F12` (a graphical editor needs its wait option: `code -w`) |
 | Save (left) / export (right) | `Ctrl+S` |
+| Compare the result with the previous run | `Ctrl+D` |
 | Recipe catalog | `F8` |
 | Execution history | `Ctrl+P` |
 | Complete an endpoint, an index name or a column | `Tab`, `F10` or `Ctrl+Space` |

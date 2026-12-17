@@ -420,6 +420,9 @@ doute, préférez Ctrl+E, Alt+←/→, F5/F6 et Tab/F10.[white]
   [aqua]Ctrl+R[white]           Suivre la requête sous le curseur : la rejouer toutes les
                      N secondes et surligner ce qui change (lectures seules).
                      Ctrl+R ou Echap arrête
+  [aqua]Ctrl+D[white]           Comparer le résultat à l'exécution précédente de la même
+                     requête (surlignage) ; Ctrl+D revient à la réponse brute.
+                     Dans l'éditeur, Suppr efface vers l'avant
   [aqua]Echap[white]            Abandonner la requête en cours
   [aqua]F8[white]               Catalogue de recettes : requêtes prêtes à l'emploi,
                      choisies selon la version du cluster (taper pour filtrer)
@@ -671,6 +674,9 @@ Ctrl+E, Alt+←/→, F5/F6, and Tab/F10.[white]
   [aqua]Ctrl+R[white]           Watch the request under the cursor: run it again every
                      N seconds and highlight what changes (reads only).
                      Ctrl+R or Esc stops
+  [aqua]Ctrl+D[white]           Compare the result with the previous run of the same request
+                     (highlighting); Ctrl+D again goes back to the raw answer.
+                     In the editor, Delete erases forward
   [aqua]Esc[white]              Abandon the request in progress
   [aqua]F8[white]               Recipe catalog: ready-made requests, selected for the
                      cluster's version (type to filter)

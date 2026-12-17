@@ -38,6 +38,7 @@ La vue **DevTools** de Kibana dans un terminal, pour interroger un cluster Elast
 - **Deux panneaux** : à gauche, les requêtes façon Kibana Console (`MÉTHODE endpoint` + corps JSON), à droite le résultat formaté, avec le rappel de la requête et les en-têtes de réponse.
 - **Exécution au curseur** (`Ctrl+E`) : plusieurs requêtes cohabitent dans l'éditeur, celle sous le curseur part.
 - **Mode watch** (`Ctrl+R`) : la requête sous le curseur est rejouée toutes les N secondes, et ce qui a changé depuis le passage précédent est surligné — une relocalisation, un reindex, un cluster qui repasse au vert.
+- **Comparaison avec l'exécution précédente** (`Ctrl+D`) : le résultat est comparé à la dernière exécution de la même requête, ce qui a changé surligné — pour voir ce qu'un réglage, un reindex ou une mise à niveau a fait. Gardée en mémoire seulement.
 - **Catalogue de recettes** (`F8`) : une centaine de requêtes prêtes à l'emploi pour les investigations courantes, filtrées à la frappe ; ajoutez les vôtres.
 - **Historique d'exécution** (`Ctrl+P`) : ce que vous avez lancé sur ce cluster, quand, et avec quel résultat, conservé d'une session à l'autre ; filtrez, `Entrée`, et la requête est de retour dans l'éditeur.
 - **S'adapte au cluster** : Elasticsearch 7.17 à 9.x, OpenSearch 2.x et 3.x, détectés à la connexion ; seul ce qui existe sur ce cluster est proposé.
@@ -104,6 +105,7 @@ Chaque réglage et chaque fichier : [guide, §5 et §6](INSTALL_fr.md#5-réglage
 | Supprimer la ligne sous le curseur (annuler, rétablir) | `Ctrl+U` (`Ctrl+Z`, `Ctrl+Y`) |
 | Modifier les requêtes dans votre propre éditeur (`$VISUAL`, `$EDITOR`) | `F12` (un éditeur graphique a besoin de son option d'attente : `code -w`) |
 | Sauvegarder (gauche) / exporter (droite) | `Ctrl+S` |
+| Comparer le résultat à l'exécution précédente | `Ctrl+D` |
 | Catalogue de recettes | `F8` |
 | Historique d'exécution | `Ctrl+P` |
 | Compléter un endpoint, un nom d'index ou une colonne | `Tab`, `F10` ou `Ctrl+Espace` |

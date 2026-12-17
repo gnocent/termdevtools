@@ -2,6 +2,21 @@
 
 # Changelog
 
+## Unreleased
+
+**In one sentence**: `Ctrl+D` compares the result with the previous run of the same request, and highlights what changed.
+
+### What's new
+
+- **Comparison with the previous run (`Ctrl+D`)**, from either panel: the result switches between the raw answer and its comparison with the last execution of the same request — the values that changed and the new lines in reverse video, what is gone counted in the status bar, `_cat` lines matched by their key. To see what a setting, a reindex or an upgrade did, without comparing by eye. Another `Ctrl+D` goes back to the raw answer.
+- **Offered when it applies**: after an execution that has a previous one, the status bar says `Ctrl+D: compare with 14:02:26`; the title of the panel says what is compared to, and the status bar tells when the HTTP status differs (`HTTP 404, before 200`).
+- **Same request** means the same method, path and body as sent, variables replaced. Kept in memory only, the last answer of each request, per connection: 50 requests at most, answers above 1 MiB not kept, everything lost on quit. Executions with no answer (abandoned, network failure), watch passes and completion requests are not kept. Not available during a watch, which highlights already.
+- **Export (`Ctrl+S`) and copy (`F2`)** stay plain text, without highlighting.
+
+### Before upgrading from 0.9.4
+
+- **`Ctrl+D` no longer deletes the character after the cursor in the editor**: `Delete` does.
+
 ## 0.9.4 (beta) — December 2026
 
 **In one sentence**: `Ctrl+P` lists the requests already run on the cluster, to find one again and run it anew.

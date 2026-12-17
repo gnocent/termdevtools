@@ -2,6 +2,21 @@
 
 # Journal des versions
 
+## Non publiée
+
+**En une phrase** : `Ctrl+D` compare le résultat à l'exécution précédente de la même requête, et surligne ce qui a changé.
+
+### Nouveautés
+
+- **Comparaison avec l'exécution précédente (`Ctrl+D`)**, depuis les deux panneaux : le résultat bascule entre la réponse brute et sa comparaison avec la dernière exécution de la même requête — les valeurs changées et les lignes nouvelles en vidéo inverse, les disparitions comptées en barre d'état, les lignes `_cat` appariées par leur clé. Pour voir ce qu'un réglage, un reindex ou une mise à niveau a changé, sans comparer à l'œil. Un nouveau `Ctrl+D` revient à la réponse brute.
+- **Proposée quand elle s'applique** : après une exécution qui en a une précédente, la barre d'état dit `Ctrl+D : comparer à 14:02:26` ; le titre du panneau dit à quoi l'on compare, et la barre d'état signale un statut HTTP différent (`HTTP 404, avant 200`).
+- **Même requête** : même méthode, même chemin et même corps envoyés, variables remplacées. Gardée en mémoire seulement, la dernière réponse de chaque requête, par connexion : 50 requêtes au plus, les réponses de plus de 1 Mio ne sont pas gardées, tout est perdu à la fermeture. Les exécutions sans réponse (abandon, réseau), les passages du suivi et la complétion ne sont pas gardés. Indisponible pendant un suivi, qui surligne déjà.
+- **Export (`Ctrl+S`) et copie (`F2`)** restent en texte seul, sans surlignage.
+
+### Avant de passer de la 0.9.4
+
+- **`Ctrl+D` ne supprime plus le caractère après le curseur dans l'éditeur** : `Suppr` le fait.
+
 ## 0.9.4 (bêta) — décembre 2026
 
 **En une phrase** : `Ctrl+P` liste les requêtes déjà exécutées sur le cluster, pour en retrouver une et la relancer.

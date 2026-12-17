@@ -156,6 +156,9 @@ type App struct {
 
 	palette        *recipePalette
 	recipesVisible bool
+	// hist is the Ctrl+P window; historyVisible says it is shown.
+	hist           *historyWindow
+	historyVisible bool
 
 	// screen is used for clipboard copy (F2, OSC 52, see SPEC.md §3.3);
 	// captured on the first render via SetAfterDrawFunc (tview.Application
@@ -364,11 +367,13 @@ func NewApp(tapp *tview.Application, cr ConnectResult, cfg *config.Config, paths
 		AddItem(nil, 0, 1, false)}
 
 	a.palette = newRecipePalette(a)
+	a.hist = newHistoryWindow(a)
 
 	a.pages = tview.NewPages().
 		AddPage("main", a.root, true, true).
 		AddPage("help", helpOverlay, true, false).
-		AddPage(recipesPageName, a.palette.overlay(), true, false)
+		AddPage(recipesPageName, a.palette.overlay(), true, false).
+		AddPage(historyPageName, a.hist.overlay(), true, false)
 
 	return a
 }
@@ -482,6 +487,8 @@ func (a *App) show() {
 		a.tapp.SetFocus(a.helpView)
 	case a.recipesVisible:
 		a.tapp.SetFocus(a.palette.filter)
+	case a.historyVisible:
+		a.tapp.SetFocus(a.hist.filter)
 	case a.focusedIsEditor:
 		a.focusEditor()
 	default:
@@ -541,6 +548,13 @@ func (a *App) handleGlobalKeys(event *tcell.EventKey) *tcell.EventKey {
 			return nil
 		}
 		return event // the recipe palette handles its other keys (recipes.go)
+	}
+	if a.historyVisible {
+		if event.Key() == tcell.KeyEscape {
+			a.closeHistory() // a click may have taken the focus off the filter field
+			return nil
+		}
+		return event // the history window handles its other keys (history.go)
 	}
 	// HasFocus rather than comparing with the application's focus: after a
 	// mouse click, that is an inner part of the widget, not the widget.
@@ -635,6 +649,9 @@ func (a *App) handleGlobalKeys(event *tcell.EventKey) *tcell.EventKey {
 		return nil
 	case event.Key() == tcell.KeyF8:
 		a.openRecipes()
+		return nil
+	case event.Key() == tcell.KeyCtrlP:
+		a.openHistory()
 		return nil
 	case event.Key() == tcell.KeyCtrlO && a.host != nil:
 		a.host.openSwitch()
@@ -835,6 +852,34 @@ func (a *App) closeRecipes() {
 	a.recipesVisible = false
 	a.pages.HidePage(recipesPageName)
 	if a.focusedIsEditor {
+		a.focusEditor()
+	} else {
+		a.focusResultPanel()
+	}
+}
+
+// openHistory shows the execution history (Ctrl+P) over the current layout.
+func (a *App) openHistory() {
+	if a.history == nil {
+		a.status.SetWarning(a.msgs.WarnHistoryOff)
+		return
+	}
+	if err := a.hist.open(); err != nil {
+		a.status.SetError(fmt.Sprintf(a.msgs.ErrHistoryLoadFmt, err))
+		return
+	}
+	a.hist.fromEditor = a.focusedIsEditor
+	a.historyVisible = true
+	a.pages.ShowPage(historyPageName)
+	a.tapp.SetFocus(a.hist.filter)
+}
+
+func (a *App) closeHistory() {
+	a.historyVisible = false
+	a.pages.HidePage(historyPageName)
+	// Hiding the page gave the focus to the editor, which noted it: what
+	// held it before comes from the opening.
+	if a.hist.fromEditor {
 		a.focusEditor()
 	} else {
 		a.focusResultPanel()
@@ -1788,5 +1833,6 @@ func (a *App) applyLanguage() {
 	a.helpView.SetTitle(a.msgs.HelpViewTitle)
 	a.helpView.SetText(a.helpText())
 	a.palette.applyLanguage(a.msgs)
+	a.hist.applyLanguage()
 	a.header.SetLanguage(a.msgs)
 }

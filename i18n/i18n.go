@@ -160,6 +160,22 @@ type Strings struct {
 	RecipeOwnMark         string // flags a recipe that comes from a team's or user's file
 	InfoRecipeInsertedFmt string // "%s" — the recipe's title
 
+	// Execution history (Ctrl+P, history.go)
+	HistoryTitleFmt      string // "History (%d)" — how many executions are listed
+	HistoryHint          string // keys reminder shown in the window's border
+	HistoryTimeFormat    string // Go layout of an execution's date, local time
+	HistoryEmpty         string
+	HistoryNoMatch       string
+	HistoryFailed        string // status of an execution that got no HTTP response
+	HistoryWatchedFmt    string // "%d" — watch interval in seconds, after the path
+	HistoryActualPathFmt string // "%s" — the path as sent, when it differs from the typed one
+	HistoryNoReplyWrite  string // comment: no reply to a request that may have changed something
+	HistoryNoReplyRead   string // comment: no reply to a read
+	HistoryBodySecret    string // comment: body not kept, it may hold a secret
+	HistoryBodySize      string // comment: body not kept, too big
+	WarnHistoryOff       string
+	ErrHistoryLoadFmt    string // "%s" — why the history file couldn't be read
+
 	// Reusable variables (${name}, SPEC.md §3.2)
 	ErrUnknownVariablesFmt string // "unknown variable(s): %s"
 
@@ -339,6 +355,20 @@ var fr = Strings{
 	RecipesNoMatch:           "aucune recette ne correspond",
 	RecipeOwnMark:            "(ajoutée)",
 	InfoRecipeInsertedFmt:    "recette insérée : %s",
+	HistoryTitleFmt:          "Historique (%d)",
+	HistoryHint:              "Entrée: aller à la requête, Echap: fermer",
+	HistoryTimeFormat:        "02/01 15:04:05",
+	HistoryEmpty:             "aucune requête exécutée sur ce cluster pour l'instant",
+	HistoryNoMatch:           "aucune exécution ne correspond",
+	HistoryFailed:            "échec",
+	HistoryWatchedFmt:        "(suivi %d s)",
+	HistoryActualPathFmt:     "# envoyée : %s",
+	HistoryNoReplyWrite:      "# sans réponse : le cluster a pu l'exécuter quand même",
+	HistoryNoReplyRead:       "# sans réponse",
+	HistoryBodySecret:        "# corps non gardé : il peut contenir un secret",
+	HistoryBodySize:          "# corps non gardé : plus de 16 Kio",
+	WarnHistoryOff:           "historique désactivé (history: false dans config.yaml)",
+	ErrHistoryLoadFmt:        "historique illisible : %v",
 	ErrUnknownVariablesFmt:   "variable(s) inconnue(s) : %s",
 
 	HelpHeaderFmt:  "[aqua]TermDevTools %s[white] — client Elasticsearch et OpenSearch en mode terminal",
@@ -558,6 +588,20 @@ var en = Strings{
 	RecipesNoMatch:           "no recipe matches",
 	RecipeOwnMark:            "(added)",
 	InfoRecipeInsertedFmt:    "recipe inserted: %s",
+	HistoryTitleFmt:          "History (%d)",
+	HistoryHint:              "Enter: go to the request, Esc: close",
+	HistoryTimeFormat:        "01-02 15:04:05",
+	HistoryEmpty:             "no request run on this cluster yet",
+	HistoryNoMatch:           "no execution matches",
+	HistoryFailed:            "failed",
+	HistoryWatchedFmt:        "(watched %d s)",
+	HistoryActualPathFmt:     "# sent: %s",
+	HistoryNoReplyWrite:      "# no reply: the cluster may have run it anyway",
+	HistoryNoReplyRead:       "# no reply",
+	HistoryBodySecret:        "# body not kept: it may hold a secret",
+	HistoryBodySize:          "# body not kept: over 16 KiB",
+	WarnHistoryOff:           "history is off (history: false in config.yaml)",
+	ErrHistoryLoadFmt:        "history unreadable: %v",
 	ErrUnknownVariablesFmt:   "unknown variable(s): %s",
 
 	HelpHeaderFmt:  "[aqua]TermDevTools %s[white] — terminal-mode Elasticsearch and OpenSearch client",

@@ -69,11 +69,16 @@ func newRecipePalette(a *App) *recipePalette {
 // overlay centers the palette over the main layout — same idiom and same
 // 76-column width as the help popup (see NewApp), for the same reason.
 func (p *recipePalette) overlay() tview.Primitive {
+	return popupOver(p.frame)
+}
+
+// popupOver centers frame in a modal page.
+func popupOver(frame tview.Primitive) tview.Primitive {
 	return modalPage{tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(nil, 0, 1, false).
 		AddItem(tview.NewFlex().
 			AddItem(nil, 0, 1, false).
-			AddItem(p.frame, 76, 0, true).
+			AddItem(frame, 76, 0, true).
 			AddItem(nil, 0, 1, false),
 			0, 9, true).
 		AddItem(nil, 0, 1, false)}
@@ -224,8 +229,11 @@ func (p *recipePalette) handleKey(event *tcell.EventKey) *tcell.EventKey {
 	return event
 }
 
-func (p *recipePalette) pageSize() int {
-	_, _, _, height := p.list.GetInnerRect()
+func (p *recipePalette) pageSize() int { return pageSizeOf(p.list) }
+
+// pageSizeOf is how far PgUp and PgDn move in list.
+func pageSizeOf(list *tview.List) int {
+	_, _, _, height := list.GetInnerRect()
 	if height < 2 {
 		return 1
 	}
@@ -234,19 +242,21 @@ func (p *recipePalette) pageSize() int {
 
 // move shifts the selection by delta, stopping at either end of the list
 // (no wrap-around: on a long list, landing back at the top is disorienting).
-func (p *recipePalette) move(delta int) {
-	count := p.list.GetItemCount()
+func (p *recipePalette) move(delta int) { moveSelection(p.list, delta) }
+
+func moveSelection(list *tview.List, delta int) {
+	count := list.GetItemCount()
 	if count == 0 {
 		return
 	}
-	next := p.list.GetCurrentItem() + delta
+	next := list.GetCurrentItem() + delta
 	if next < 0 {
 		next = 0
 	}
 	if next > count-1 {
 		next = count - 1
 	}
-	p.list.SetCurrentItem(next)
+	list.SetCurrentItem(next)
 }
 
 // insert adds the index-th listed recipe at the end of the editor — titled

@@ -74,11 +74,18 @@ type testAppOptions struct {
 	// history turns the execution history on, as it is by default in the
 	// program.
 	history bool
+	// configHome is the user configuration directory (a new one by default):
+	// two apps given the same one share their history.
+	configHome string
 }
 
 func newTestAppWith(t *testing.T, opts testAppOptions) (*App, tcell.SimulationScreen) {
 	t.Helper()
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir()) // sandbox config.Save() (F3 language toggle) away from the real user config
+	configHome := opts.configHome
+	if configHome == "" {
+		configHome = t.TempDir()
+	}
+	t.Setenv("XDG_CONFIG_HOME", configHome) // sandbox config.Save() (F3 language toggle) away from the real user config
 
 	url := opts.clusterURL
 	if url == "" {

@@ -117,19 +117,19 @@ type Strings struct {
 	ShortcutsHelpBar     string
 
 	// App-level status/error messages (app.go)
-	ErrLoadFailedFmt   string // "%s", "%s" — the file, why it couldn't be loaded
-	ErrNoMatchFound    string
-	ErrNoCompletion    string
-	ErrSaveFailedFmt   string
-	HistoryFailFmt     string // "%s" — why the history could not be written; appended to the first result shown
-	InfoSavedFmt       string
-	ErrExportFailedFmt string
-	InfoExportedFmt    string
-	ErrNothingToCopy   string
-	InfoCopied         string
-	ErrNothingToExport string // result.go's Export()
-	ErrNoBodyToFormat  string // F4 (reformat JSON body, SPEC.md §7 backlog #1): nothing under the cursor to reformat
-	InfoCurlCopied     string // F9 ("copy as cURL", SPEC.md §7 backlog #3)
+	ErrLoadFailedFmt         string // "%s", "%s" — the file, why it couldn't be loaded
+	ErrNoMatchFound          string
+	ErrNoCompletion          string
+	ErrSaveFailedFmt         string
+	WarnHistoryNotWrittenFmt string // "%s" — why the history could not be written; appended to the first result shown
+	InfoSavedFmt             string
+	ErrExportFailedFmt       string
+	InfoExportedFmt          string
+	ErrNothingToCopy         string
+	InfoCopied               string
+	ErrNothingToExport       string // result.go's Export()
+	ErrNoBodyToFormat        string // F4 (reformat JSON body, SPEC.md §7 backlog #1): nothing under the cursor to reformat
+	InfoCurlCopied           string // F9 ("copy as cURL", SPEC.md §7 backlog #3)
 	// appended to InfoCopied/InfoCurlCopied when the copy went through the
 	// terminal (OSC 52), which can't confirm it
 	InfoCopiedViaTerminal string
@@ -333,7 +333,7 @@ var fr = Strings{
 	ErrNoMatchFound:          "aucune occurrence trouvée",
 	ErrNoCompletion:          "aucune complétion",
 	ErrSaveFailedFmt:         "échec de sauvegarde : %s",
-	HistoryFailFmt:           " — historique non écrit : %s",
+	WarnHistoryNotWrittenFmt: " — historique non écrit : %s",
 	InfoSavedFmt:             "requêtes sauvegardées dans %s",
 	ErrExportFailedFmt:       "échec d'export : %s",
 	InfoExportedFmt:          "résultat exporté dans %s",
@@ -400,6 +400,8 @@ doute, préférez Ctrl+E, Alt+←/→, F5/F6 et Tab/F10.[white]
   [aqua]Echap[white]            Abandonner la requête en cours
   [aqua]F8[white]               Catalogue de recettes : requêtes prêtes à l'emploi,
                      choisies selon la version du cluster (taper pour filtrer)
+  [aqua]Ctrl+P[white]           Historique : les requêtes déjà exécutées sur ce cluster
+                     (taper pour filtrer, Entrée : aller à la requête)
   [aqua]Tab/F10[white]          Compléter en cours de frappe : endpoint, nom d'index, d'alias ou
                      de data stream, colonne _cat
                      (aussi : Ctrl+Espace)
@@ -430,6 +432,7 @@ intégrés. Ces fichiers, tous facultatifs, s'y ajoutent.[white]
     config.yaml      clusters connus
     queries_*.txt    sauvegarde par cluster (Ctrl+S)
     variables_*.txt  variables ${nom} par cluster
+    history_*.jsonl  requêtes exécutées, par cluster (Ctrl+P)
     recipes/*.txt    vos recettes
     endpoints.txt    vos endpoints pour la complétion
     exports/         résultats exportés (Ctrl+S)
@@ -570,7 +573,7 @@ var en = Strings{
 	ErrNoMatchFound:          "no match found",
 	ErrNoCompletion:          "no completion",
 	ErrSaveFailedFmt:         "save failed: %s",
-	HistoryFailFmt:           " — history not written: %s",
+	WarnHistoryNotWrittenFmt: " — history not written: %s",
 	InfoSavedFmt:             "requests saved to %s",
 	ErrExportFailedFmt:       "export failed: %s",
 	InfoExportedFmt:          "result exported to %s",
@@ -637,6 +640,8 @@ Ctrl+E, Alt+←/→, F5/F6, and Tab/F10.[white]
   [aqua]Esc[white]              Abandon the request in progress
   [aqua]F8[white]               Recipe catalog: ready-made requests, selected for the
                      cluster's version (type to filter)
+  [aqua]Ctrl+P[white]           History: the requests already run on this cluster
+                     (type to filter, Enter: go to the request)
   [aqua]Tab/F10[white]          Complete while typing: an endpoint, an index, alias or data
                      stream name, a _cat column
                      (also: Ctrl+Space)
@@ -667,6 +672,7 @@ built in. These files, all optional, add to them.[white]
     config.yaml      known clusters
     queries_*.txt    per-cluster save (Ctrl+S)
     variables_*.txt  ${name} variables, per cluster
+    history_*.jsonl  requests run, per cluster (Ctrl+P)
     recipes/*.txt    your recipes
     endpoints.txt    your endpoints for completion
     exports/         exported results (Ctrl+S)

@@ -72,7 +72,7 @@ func (a *App) takeHistoryNote() string {
 	if a.historyIssue == "" {
 		return ""
 	}
-	note := fmt.Sprintf(a.msgs.HistoryFailFmt, a.historyIssue)
+	note := fmt.Sprintf(a.msgs.WarnHistoryNotWrittenFmt, a.historyIssue)
 	a.historyIssue, a.historyWarned = "", true
 	return note
 }

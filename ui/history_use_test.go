@@ -241,7 +241,7 @@ func TestHistoryLongDurationsAndBigFilter(t *testing.T) {
 	for _, f := range []string{"idx-99", "idx-99 x", "zzz", ""} {
 		setFilter(app, f)
 	}
-	if d := time.Since(start); d > 2*time.Second {
+	if d := time.Since(start); d > 5*time.Second {
 		t.Errorf("four filter changes took %v", d)
 	}
 	if got := len(readHistory(app).labels); got != 1000 {

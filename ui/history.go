@@ -40,8 +40,6 @@ type historyWindow struct {
 	// looks in. It is built once per opening (and language change), so that
 	// typing does not lowercase megabytes of bodies at every key.
 	haystacks []string
-	// shownFrom maps a listed row to its entry in all.
-	shownFrom []int
 	// marked is the row drawn plain, because it is the selected one (-1 for
 	// none).
 	marked int
@@ -137,7 +135,7 @@ func (h *historyWindow) prepare() {
 // (case-insensitively) somewhere in the execution.
 func (h *historyWindow) refresh() {
 	words := strings.Fields(strings.ToLower(h.filter.GetText()))
-	h.shown, h.shownFrom = h.shown[:0], h.shownFrom[:0]
+	h.shown = h.shown[:0]
 	for i, e := range h.all {
 		matches := true
 		for _, w := range words {
@@ -148,7 +146,6 @@ func (h *historyWindow) refresh() {
 		}
 		if matches {
 			h.shown = append(h.shown, e)
-			h.shownFrom = append(h.shownFrom, i)
 		}
 	}
 	h.marked = -1

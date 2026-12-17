@@ -36,6 +36,8 @@ const (
 	queriesFileSuffix     = ".txt"
 	variablesFilePrefix   = "variables_"
 	variablesFileSuffix   = ".txt"
+	historyFilePrefix     = "history_"
+	historyFileSuffix     = ".jsonl"
 	appDirName            = "termdevtools"
 )
 
@@ -132,7 +134,10 @@ type Config struct {
 	// leaving it off keeps the terminal's own native text
 	// selection/copy/paste available, which EnableMouse(true) would
 	// otherwise capture for the app instead.
-	Mouse    bool      `yaml:"mouse,omitempty"`
+	Mouse bool `yaml:"mouse,omitempty"`
+	// History turns the query history on. On by default (set before
+	// Unmarshal in Load); no omitempty, so an explicit false survives Save.
+	History  bool      `yaml:"history"`
 	Clusters []Cluster `yaml:"clusters"`
 
 	path string `yaml:"-"`
@@ -203,6 +208,18 @@ func VariablesPathForURL(url string) (string, error) {
 	return filepath.Join(dir, variablesFilePrefix+safe+variablesFileSuffix), nil
 }
 
+// HistoryPathForURL returns the path to the query history of the cluster at
+// url — same one-file-per-cluster-per-user scheme and filename sanitization
+// as QueriesPathForURL, just a different prefix and suffix.
+func HistoryPathForURL(url string) (string, error) {
+	dir, err := ConfigDir()
+	if err != nil {
+		return "", err
+	}
+	safe := unsafeFilenameChars.ReplaceAllString(url, "_")
+	return filepath.Join(dir, historyFilePrefix+safe+historyFileSuffix), nil
+}
+
 // Load reads config.yaml. If the file doesn't exist yet (first launch), an
 // empty configuration with default values is returned with no error, and a
 // commented config.yaml documenting every setting (see
@@ -229,6 +246,7 @@ func Load() (*Config, error) {
 		DefaultTimeoutSeconds: defaultTimeoutSeconds,
 		DefaultCADir:          defaultCertDir,
 		DefaultClientCertDir:  defaultCertDir,
+		History:               true,
 		path:                  path,
 	}
 
@@ -424,6 +442,13 @@ language: en
 # §3-4), and leaving it off keeps the terminal's own selection and paste
 # available (F2 copies the result either way, see SPEC.md §3.3).
 mouse: false
+`},
+	{"history", `
+# Query history: keeps the requests that were run, one history_<url>.jsonl
+# file per cluster in this directory. Never the responses, nor request bodies
+# that look like they contain a secret. "false" neither reads nor writes
+# anything, and does not delete an existing file.
+history: true
 `},
 	{"default_ca_dir", fmt.Sprintf(`
 # Directory browsed by the certificate picker of the CA field (Enter on the

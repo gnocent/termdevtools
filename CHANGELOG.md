@@ -17,6 +17,16 @@
 
 - **Requests are now kept on disk**, in `~/.config/termdevtools/history_<cluster>.jsonl`, readable by you alone. To avoid it, add `history: false` to `config.yaml` before the first launch. The setting is otherwise added to the file, at `true`.
 
+### Checks
+
+- `go vet` and `go test -race ./...` pass on Linux; `go vet` passes and the binaries build for Windows and macOS.
+- The whole interface against real clusters: Elasticsearch 7.17.29 and 9.5.4, OpenSearch 2.11.1 and 3.9.0 — run requests, find them again after a restart, run one anew.
+- No secret in the file: checked on its content, for the security APIs, the keys that evoke a secret and the variables of a body.
+- A write abandoned with `Esc`, a truncated line, a read-only folder, `history: false`: checked against a stand-in server.
+- A review of the changes before this release found no blocking defect.
+- `govulncheck`: no known vulnerability.
+- No security review. Nothing new is sent to the cluster.
+
 ### Known limits
 
 - A secret under an unremarkable key, or in the path, isn't recognized: it is kept with the request.

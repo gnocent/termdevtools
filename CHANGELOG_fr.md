@@ -17,6 +17,16 @@
 
 - **Les requêtes sont désormais gardées sur disque**, dans `~/.config/termdevtools/history_<cluster>.jsonl`, lisible par vous seul. Pour l'éviter, ajoutez `history: false` à `config.yaml` avant le premier lancement. Sinon, le paramètre est ajouté au fichier, à `true`.
 
+### Vérifications
+
+- `go vet` et `go test -race ./...` passent sous Linux ; pour Windows et macOS, `go vet` passe et les binaires se construisent.
+- Toute l'interface sur de vrais clusters : Elasticsearch 7.17.29 et 9.5.4, OpenSearch 2.11.1 et 3.9.0 — exécuter des requêtes, les retrouver après un redémarrage, en relancer une.
+- Aucun secret dans le fichier : vérifié sur son contenu, pour les API de sécurité, les clés qui évoquent un secret et les variables d'un corps.
+- Une écriture abandonnée par `Echap`, une ligne tronquée, un dossier en lecture seule, `history: false` : vérifiés sur un serveur de test.
+- Une relecture des changements avant cette version n'a trouvé aucun défaut bloquant.
+- `govulncheck` : aucune vulnérabilité connue.
+- Pas d'audit de sécurité. Rien de nouveau n'est envoyé au cluster.
+
 ### Limites connues
 
 - Un secret sous une clé anodine, ou dans le chemin, n'est pas reconnu : il est gardé avec la requête.

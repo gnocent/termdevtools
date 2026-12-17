@@ -126,6 +126,12 @@ func (a *App) startWatch(rr readyRequest, seconds int) {
 	a.stopWatch(false)
 	w := &watchRun{request: rr, seconds: seconds}
 	a.watching = w
+	if a.result.diffing {
+		// Should the watch stop before its first pass, the answer on screen
+		// must not stay marked with nothing left to toggle back.
+		a.result.refresh(a.diffShown.raw)
+		a.result.clearDiff()
+	}
 	a.diffShown = diffShown{}
 	a.status.SetRunning()
 	a.watchPass(w)

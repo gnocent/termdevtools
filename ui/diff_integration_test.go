@@ -3,7 +3,7 @@
 // Integration test: the comparison between two runs (Ctrl+D) against real
 // clusters, through the whole interface.
 //
-//	bash tools/testclusters.sh up es-9.5.4 os-3.9.0
+//	bash tools/testclusters.sh up es-7.17.29 es-9.5.4 os-2.11.1 os-3.9.0
 //	TDT_IT_TARGETS=$(bash tools/testclusters.sh env) go test -tags integration -run IntegrationDiff ./ui/
 //
 // It changes a harmless persistent cluster setting and resets it at the end,

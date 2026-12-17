@@ -19,7 +19,7 @@ func TestDiffResultTitle(t *testing.T) {
 	r.setDiff(time.Date(2026, 12, 17, 15, 4, 5, 0, time.Local))
 	titleIs(t, r, " Résultat — comparé à 15:04:05 ")
 	r.SetLanguage(i18n.For(i18n.EN))
-	titleIs(t, r, " Result — compared to 15:04:05 ")
+	titleIs(t, r, " Result — compared with 15:04:05 ")
 	r.clearDiff()
 	titleIs(t, r, " Result ")
 }
@@ -28,7 +28,7 @@ func TestDiffResultClearedByDisplayKeptByRefresh(t *testing.T) {
 	r := NewResultView(i18n.For(i18n.EN))
 	r.setDiff(time.Date(2026, 12, 17, 15, 4, 5, 0, time.Local))
 	r.refresh(renderResult("GET", "p", nil, []byte("x")))
-	titleIs(t, r, " Result — compared to 15:04:05 ")
+	titleIs(t, r, " Result — compared with 15:04:05 ")
 	r.display(renderResult("GET", "p", nil, []byte("x")))
 	titleIs(t, r, " Result ")
 }

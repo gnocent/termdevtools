@@ -90,7 +90,7 @@ type Strings struct {
 	ResultTitle         string
 	ResultWatchTitleFmt string // "%d", "%s" — seconds between runs, time of the last one
 	CompletionTitle     string
-	ResultDiffTitleFmt  string // "%s" — time of the run compared to
+	ResultDiffTitleFmt  string // "%s" — time of the run compared with
 	HelpViewTitle       string
 	SearchLabel         string
 
@@ -563,7 +563,7 @@ var en = Strings{
 	EditorTitle:         " Requests ",
 	ResultTitle:         " Result ",
 	ResultWatchTitleFmt: " Result — watch %d s — %s ",
-	ResultDiffTitleFmt:  " Result — compared to %s ",
+	ResultDiffTitleFmt:  " Result — compared with %s ",
 	CompletionTitle:     " Complete (Enter, Esc to cancel) ",
 	HelpViewTitle:       " Help (Esc to close) ",
 	SearchLabel:         "Search: ",

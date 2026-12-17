@@ -37,7 +37,8 @@ type diffShown struct {
 // caller. The comparison and the marks are made here as they can be long.
 func diffPrepare(key diffKey, prev diffAnswer, hasPrev bool, path string, result *esclient.Result, rendered renderedResult) diffShown {
 	d := diffShown{key: key, raw: rendered, prev: prev, hasPrev: hasPrev, status: result.StatusCode, duration: result.Duration}
-	d.tooBig = len(result.Body) > watchCompareLimit || len(prev.body) > watchCompareLimit
+	// An answer beyond the limit is never kept: prev is always within it.
+	d.tooBig = len(result.Body) > watchCompareLimit
 	if d.tooBig || !hasPrev {
 		return d
 	}
@@ -46,11 +47,10 @@ func diffPrepare(key diffKey, prev diffAnswer, hasPrev bool, path string, result
 	return d
 }
 
-// remember keeps the answer in the diff memory, in the interface's goroutine,
-// and makes d the state of the result on screen. A too big answer is not kept,
-// and the previous one is forgotten.
+// remember keeps the answer in the diff memory, in the interface's goroutine
+// (showAnswer then makes d the state of the result on screen). A too big
+// answer is not kept, and the previous one is forgotten.
 func (a *App) remember(d diffShown, result *esclient.Result, at time.Time) {
-	a.diffShown = d
 	if d.tooBig {
 		a.diffs.forget(d.key)
 		return

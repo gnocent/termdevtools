@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/gnocent/termdevtools/esclient"
 )
 
 // Edge cases of the comparison: tables whose rows move, several connections,
@@ -119,5 +121,69 @@ func TestDiffMemoryForgetsBeyondFiftyRequests(t *testing.T) {
 	ctrlD(t, app, screen)
 	if msg := statusMessage(app); msg != app.msgs.DiffNothing {
 		t.Errorf("status %q", msg)
+	}
+}
+
+// A compact JSON answer under the limit can grow beyond it once indented: the
+// limit is on the answer as received, so it is still compared.
+func TestDiffPrepareLimitIsOnTheRawAnswer(t *testing.T) {
+	prev := diffAnswer{body: strings.Repeat("x", watchCompareLimit+1), isJSON: false}
+	result := &esclient.Result{StatusCode: 200, Body: []byte("y")}
+	d := diffPrepare("k", prev, true, "_cat/indices", result, renderResult("GET", "_cat/indices", nil, result.Body))
+	if d.tooBig || !d.compared {
+		t.Errorf("tooBig %v, compared %v: want a comparison", d.tooBig, d.compared)
+	}
+}
+
+// A watch started on a compared result, then stopped before its first pass,
+// leaves the plain answer on screen: nothing stays marked, and Ctrl+D keeps it.
+func TestDiffWatchStoppedBeforeItsFirstPass(t *testing.T) {
+	url, _ := newDiffServer(t, map[int32]bool{3: true}, 0)
+	app, screen := newTestAppWith(t, testAppOptions{clusterURL: url})
+	twoRuns(t, app, screen, "GET idx/_count")
+	ctrlD(t, app, screen)
+	if !uiValue(app, func() bool { return app.result.diffing }) {
+		t.Fatal("not compared")
+	}
+	raw := uiValue(app, func() string { return app.result.PlainText() })
+	onUI(app, func() { app.startWatch(readyRequest{method: "GET", path: "idx/_count"}, 5) })
+	screen.InjectKey(tcell.KeyEscape, 0, tcell.ModNone)
+	waitForDraw(t, screen)
+	if isWatching(app) {
+		t.Fatal("still watching")
+	}
+	ctrlD(t, app, screen)
+	if got := marked(app); len(got) != 0 {
+		t.Errorf("marked: %q", got)
+	}
+	if title := titleOf(app); strings.Contains(title, "comparé") {
+		t.Errorf("title %q", title)
+	}
+	if got := uiValue(app, func() string { return app.result.PlainText() }); got != raw {
+		t.Errorf("result changed: %q", got)
+	}
+	if msg := statusMessage(app); msg != app.msgs.DiffNothing {
+		t.Errorf("status %q", msg)
+	}
+}
+
+// Criterion 3: another value of a variable is another request; Ctrl+D leaves
+// the result as it is.
+func TestDiffOtherVariableValue(t *testing.T) {
+	url, _ := newDiffServer(t, nil, 0)
+	app, screen := newTestAppWith(t, testAppOptions{clusterURL: url})
+	onUI(app, func() { app.variables = map[string]string{"index": "a"} })
+	execute(t, app, screen, "GET ${index}/_count")
+	waitAnswered(t, app, 1)
+	onUI(app, func() { app.variables = map[string]string{"index": "b"} })
+	execute(t, app, screen, "GET ${index}/_count")
+	waitAnswered(t, app, 2)
+	raw := uiValue(app, func() string { return app.result.displayedText })
+	ctrlD(t, app, screen)
+	if msg := statusMessage(app); msg != app.msgs.DiffNothing {
+		t.Errorf("status %q", msg)
+	}
+	if got := uiValue(app, func() string { return app.result.displayedText }); got != raw {
+		t.Errorf("result changed by Ctrl+D")
 	}
 }

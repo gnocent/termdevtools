@@ -39,9 +39,9 @@ func readHistory(app *App) historyView {
 	return v
 }
 
-// historyLog gives the history file of historyTestURL under a configuration
+// ownHistory gives the history file of historyTestURL under a configuration
 // directory of its own, to be passed to the app as testAppOptions.configHome.
-func historyLog(t *testing.T) (history.Log, string) {
+func ownHistory(t *testing.T) (history.Log, string) {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", home)
@@ -73,7 +73,7 @@ func openHistory(t *testing.T, app *App, screen tcell.SimulationScreen) historyV
 }
 
 func TestHistoryListsExecutionsMostRecentFirst(t *testing.T) {
-	log, home := historyLog(t)
+	log, home := ownHistory(t)
 	base := time.Date(2026, 1, 2, 15, 4, 5, 0, time.Local)
 	record(t, log, history.Entry{At: base, Method: "GET", Path: "_cluster/health"}, true, 200, 9*time.Millisecond)
 	record(t, log, history.Entry{At: base.Add(time.Minute), Method: "DELETE", Path: "${index}", Sent: "logs-2025"}, true, 404, 214*time.Millisecond)
@@ -116,7 +116,7 @@ func TestHistoryListsExecutionsMostRecentFirst(t *testing.T) {
 // TestHistorySelectedRowStaysReadable: the selected row carries no color tag
 // (they would fight the selection's own colors), the others do.
 func TestHistorySelectedRowStaysReadable(t *testing.T) {
-	log, home := historyLog(t)
+	log, home := ownHistory(t)
 	base := time.Now().Add(-time.Hour)
 	record(t, log, history.Entry{At: base, Method: "GET", Path: "a"}, true, 200, time.Millisecond)
 	record(t, log, history.Entry{At: base.Add(time.Second), Method: "GET", Path: "b"}, true, 200, time.Millisecond)
@@ -142,7 +142,7 @@ func TestHistorySelectedRowStaysReadable(t *testing.T) {
 }
 
 func TestHistoryIsSharedPerClusterAndFolder(t *testing.T) {
-	log, home := historyLog(t)
+	log, home := ownHistory(t)
 	record(t, log, history.Entry{At: time.Now(), Method: "GET", Path: "_cluster/health"}, true, 200, time.Millisecond)
 
 	app, screen := newTestAppWith(t, testAppOptions{history: true, configHome: home})
@@ -165,7 +165,7 @@ func TestHistoryIsSharedPerClusterAndFolder(t *testing.T) {
 }
 
 func TestHistoryPreview(t *testing.T) {
-	log, home := historyLog(t)
+	log, home := ownHistory(t)
 	base := time.Now().Add(-time.Hour)
 	record(t, log, history.Entry{At: base, Method: "POST", Path: "_security/user/bob", NoBody: history.NoBodySecret}, true, 200, time.Millisecond)
 	record(t, log, history.Entry{At: base.Add(1 * time.Second), Method: "POST", Path: "_bulk", NoBody: history.NoBodySize}, true, 200, time.Millisecond)
@@ -197,7 +197,7 @@ func TestHistoryPreview(t *testing.T) {
 }
 
 func TestHistoryEscapesAndCutsLongPaths(t *testing.T) {
-	log, home := historyLog(t)
+	log, home := ownHistory(t)
 	long := "logs-application-frontend-*/_count?ignore_unavailable=true&" + strings.Repeat("x", 80)
 	record(t, log, history.Entry{At: time.Now().Add(-time.Minute), Method: "GET", Path: long}, true, 200, time.Millisecond)
 	record(t, log, history.Entry{At: time.Now(), Method: "GET", Path: "[red]boom[/]"}, true, 200, time.Millisecond)
@@ -233,7 +233,7 @@ func TestHistoryOffAndUnreadable(t *testing.T) {
 		t.Errorf("no history file should be created: %s", path)
 	}
 
-	log, home := historyLog(t)
+	log, home := ownHistory(t)
 	if err := os.MkdirAll(log.Path, 0o700); err != nil { // a directory where the file should be
 		t.Fatal(err)
 	}

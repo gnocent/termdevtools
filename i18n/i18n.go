@@ -90,6 +90,7 @@ type Strings struct {
 	ResultTitle         string
 	ResultWatchTitleFmt string // "%d", "%s" — seconds between runs, time of the last one
 	CompletionTitle     string
+	ResultDiffTitleFmt  string // "%s" — time of the run compared to
 	HelpViewTitle       string
 	SearchLabel         string
 
@@ -107,6 +108,17 @@ type Strings struct {
 	WatchHTTPFmt       string // "%d" — a failed pass's status code
 	WatchRetryFmt      string // "%s", "%d" — the failure, seconds before the next pass
 	WatchAuthFmt       string // "%s" — the failure; the watch stops
+
+	// Comparison with the previous run (Ctrl+D).
+	DiffOfferFmt      string // "%s", "%s" — the result (StatusResultFmt), time of the previous run
+	DiffHTTPFmt       string // "%d" — status code
+	DiffHTTPBeforeFmt string // "%d", "%d" — status code, previous one
+	DiffChangesFmt    string // "%s", "%d", "%d" — the result, changes, then what disappeared
+	DiffSameFmt       string // "%s", "%s" — the result, time of the previous run
+	DiffNothing       string
+	DiffFormats       string
+	DiffWatching      string
+	DiffTooBig        string
 
 	// Status bar (statusbar.go)
 	StatusClusterCaption string // caption in front of the URL when the cluster's product isn't known
@@ -297,6 +309,7 @@ var fr = Strings{
 	EditorTitle:         " Requêtes ",
 	ResultTitle:         " Résultat ",
 	ResultWatchTitleFmt: " Résultat — suivi %d s — %s ",
+	ResultDiffTitleFmt:  " Résultat — comparé à %s ",
 	CompletionTitle:     " Compléter (Entrée, Echap pour annuler) ",
 	HelpViewTitle:       " Aide (Echap pour fermer) ",
 	SearchLabel:         "Rechercher : ",
@@ -313,6 +326,16 @@ var fr = Strings{
 	WatchHTTPFmt:       "HTTP %d",
 	WatchRetryFmt:      "%s — nouvel essai dans %d s — Echap : arrêter le suivi",
 	WatchAuthFmt:       "%s — suivi arrêté",
+
+	DiffOfferFmt:      "%s — Ctrl+D : comparer à %s",
+	DiffHTTPFmt:       "HTTP %d",
+	DiffHTTPBeforeFmt: "HTTP %d, avant %d",
+	DiffChangesFmt:    "%s — changements : %d, disparus : %d — Ctrl+D : réponse brute",
+	DiffSameFmt:       "%s — aucun changement depuis %s — Ctrl+D : réponse brute",
+	DiffNothing:       "rien à comparer : aucune exécution précédente de cette requête",
+	DiffFormats:       "rien à comparer : une réponse en JSON, l'autre en texte",
+	DiffWatching:      "comparaison indisponible pendant le suivi — Echap : arrêter le suivi",
+	DiffTooBig:        "trop gros pour comparer (plus de 1 Mio)",
 
 	StatusClusterCaption: "Cluster",
 	StatusIdle:           "prêt",
@@ -537,6 +560,7 @@ var en = Strings{
 	EditorTitle:         " Requests ",
 	ResultTitle:         " Result ",
 	ResultWatchTitleFmt: " Result — watch %d s — %s ",
+	ResultDiffTitleFmt:  " Result — compared to %s ",
 	CompletionTitle:     " Complete (Enter, Esc to cancel) ",
 	HelpViewTitle:       " Help (Esc to close) ",
 	SearchLabel:         "Search: ",
@@ -553,6 +577,16 @@ var en = Strings{
 	WatchHTTPFmt:       "HTTP %d",
 	WatchRetryFmt:      "%s — retrying in %d s — Esc: stop watching",
 	WatchAuthFmt:       "%s — watch stopped",
+
+	DiffOfferFmt:      "%s — Ctrl+D: compare with %s",
+	DiffHTTPFmt:       "HTTP %d",
+	DiffHTTPBeforeFmt: "HTTP %d, was %d",
+	DiffChangesFmt:    "%s — changes: %d, gone: %d — Ctrl+D: raw response",
+	DiffSameFmt:       "%s — no change since %s — Ctrl+D: raw response",
+	DiffNothing:       "nothing to compare: no previous run of this request",
+	DiffFormats:       "nothing to compare: one response is JSON, the other text",
+	DiffWatching:      "comparison unavailable while watching — Esc: stop watching",
+	DiffTooBig:        "too big to compare (over 1 MiB)",
 
 	StatusClusterCaption: "Cluster",
 	StatusIdle:           "ready",

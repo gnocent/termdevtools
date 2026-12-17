@@ -40,6 +40,10 @@ type ResultView struct {
 	watchSeconds int
 	watchAt      time.Time
 
+	// The comparison's note in the title: when the previous run was.
+	diffing bool
+	diffAt  time.Time
+
 	// The lines of plain (lowercased) and of displayedText, split on first
 	// use by search and kept until the next result: each "next match"
 	// would otherwise split, and lowercase, the whole result again.
@@ -149,7 +153,24 @@ func (r *ResultView) setTitle() {
 		r.view.SetTitle(fmt.Sprintf(r.msgs.ResultWatchTitleFmt, r.watchSeconds, r.watchAt.Format("15:04:05")))
 		return
 	}
+	if r.diffing {
+		r.view.SetTitle(fmt.Sprintf(r.msgs.ResultDiffTitleFmt, r.diffAt.Format("15:04:05")))
+		return
+	}
 	r.view.SetTitle(r.msgs.ResultTitle)
+}
+
+// setDiff shows in the title that the result is a comparison with the run
+// made at at. The watch mode's title wins if both are set.
+func (r *ResultView) setDiff(at time.Time) {
+	r.diffing, r.diffAt = true, at
+	r.setTitle()
+}
+
+// clearDiff gives the title its ordinary form back.
+func (r *ResultView) clearDiff() {
+	r.diffing = false
+	r.setTitle()
 }
 
 // setWatch shows in the title that the request is run again every seconds
@@ -253,6 +274,9 @@ func renderResult(method, path string, headers http.Header, body []byte) rendere
 
 // display shows a prepared result, from the top.
 func (r *ResultView) display(res renderedResult) {
+	if r.diffing {
+		r.clearDiff()
+	}
 	r.plain, r.displayedText, r.isJSON = res.plain, res.displayed, res.isJSON
 	r.searchLines, r.displayedLines = nil, nil
 	r.view.SetText(r.displayedText)

@@ -834,14 +834,22 @@ func (a *App) helpText() string {
 	return header + "\n\n" + a.msgs.HelpContent
 }
 
-func (a *App) closeHelp() {
-	a.helpVisible = false
-	a.pages.HidePage("help")
-	if a.focusedIsEditor {
+// hidePopup hides the page of a popup and gives the focus back to the panel
+// that held it when the popup was opened. That panel is read first: hiding
+// a page gives the focus to the editor, which notes it.
+func (a *App) hidePopup(page string) {
+	fromEditor := a.focusedIsEditor
+	a.pages.HidePage(page)
+	if fromEditor {
 		a.focusEditor()
 	} else {
 		a.focusResultPanel()
 	}
+}
+
+func (a *App) closeHelp() {
+	a.helpVisible = false
+	a.hidePopup("help")
 }
 
 // openRecipes shows the recipe palette (F8, SPEC.md §3.2) over the current
@@ -855,12 +863,7 @@ func (a *App) openRecipes() {
 
 func (a *App) closeRecipes() {
 	a.recipesVisible = false
-	a.pages.HidePage(recipesPageName)
-	if a.focusedIsEditor {
-		a.focusEditor()
-	} else {
-		a.focusResultPanel()
-	}
+	a.hidePopup(recipesPageName)
 }
 
 // openHistory shows the execution history (Ctrl+P) over the current layout.
@@ -873,7 +876,6 @@ func (a *App) openHistory() {
 		a.status.SetError(fmt.Sprintf(a.msgs.ErrHistoryLoadFmt, err))
 		return
 	}
-	a.hist.fromEditor = a.focusedIsEditor
 	a.historyVisible = true
 	a.pages.ShowPage(historyPageName)
 	a.tapp.SetFocus(a.hist.filter)
@@ -881,14 +883,7 @@ func (a *App) openHistory() {
 
 func (a *App) closeHistory() {
 	a.historyVisible = false
-	a.pages.HidePage(historyPageName)
-	// Hiding the page gave the focus to the editor, which noted it: what
-	// held it before comes from the opening.
-	if a.hist.fromEditor {
-		a.focusEditor()
-	} else {
-		a.focusResultPanel()
-	}
+	a.hidePopup(historyPageName)
 }
 
 func (a *App) closeSearch() {

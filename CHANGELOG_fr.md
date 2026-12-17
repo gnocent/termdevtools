@@ -13,6 +13,10 @@
 - **Ce qui n'est pas gardé** : les réponses, les valeurs des variables d'un corps, et le corps des requêtes qui semblent porter un secret (API de sécurité, clés comme `password` ou `api_key`) ou dépassent 16 Kio.
 - **`history: false`** dans `config.yaml` le coupe.
 
+### Corrections
+
+- **Fermer l'aide (`F1`) ou les recettes (`F8`) par `Echap`** rend le clavier au résultat quand elles ont été ouvertes depuis lui, et non plus à l'éditeur.
+
 ### Avant de passer de la 0.9.3
 
 - **Les requêtes sont désormais gardées sur disque**, dans `~/.config/termdevtools/history_<cluster>.jsonl`, lisible par vous seul. Pour l'éviter, ajoutez `history: false` à `config.yaml` avant le premier lancement. Sinon, le paramètre est ajouté au fichier, à `true`.

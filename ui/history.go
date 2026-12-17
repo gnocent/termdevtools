@@ -43,8 +43,6 @@ type historyWindow struct {
 	// marked is the row drawn plain, because it is the selected one (-1 for
 	// none).
 	marked int
-	// fromEditor says which panel had the focus when the window was opened.
-	fromEditor bool
 }
 
 func newHistoryWindow(a *App) *historyWindow {

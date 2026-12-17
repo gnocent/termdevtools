@@ -13,6 +13,10 @@
 - **What isn't kept**: the responses, the values of variables in a body, and the body of requests that look like they carry a secret (security APIs, keys such as `password` or `api_key`) or exceed 16 KiB.
 - **`history: false`** in `config.yaml` turns it off.
 
+### Fixes
+
+- **Closing the help (`F1`) or the recipes (`F8`) with `Esc`** gives the keyboard back to the result when they were opened from there, no longer to the editor.
+
 ### Before upgrading from 0.9.3
 
 - **Requests are now kept on disk**, in `~/.config/termdevtools/history_<cluster>.jsonl`, readable by you alone. To avoid it, add `history: false` to `config.yaml` before the first launch. The setting is otherwise added to the file, at `true`.

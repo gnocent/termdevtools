@@ -272,3 +272,40 @@ func TestF9DoesNothingWhenResultPanelFocused(t *testing.T) {
 		t.Errorf("expected F9 to have no effect while the result panel is focused, got clipboard %q", got)
 	}
 }
+
+// Closing a popup gives the keyboard back to the panel it was opened from.
+func TestPopupsReturnFocusToTheirPanel(t *testing.T) {
+	popups := []struct {
+		name string
+		key  tcell.Key
+	}{{"help", tcell.KeyF1}, {"recipes", tcell.KeyF8}, {"history", tcell.KeyCtrlP}}
+	for _, popup := range popups {
+		for _, onEditor := range []bool{true, false} {
+			app, screen := newTestAppWith(t, testAppOptions{history: true})
+			visible := func() bool {
+				return uiValue(app, func() bool { return app.helpVisible || app.recipesVisible || app.historyVisible })
+			}
+			panel := func() bool {
+				return uiValue(app, func() bool {
+					if onEditor {
+						return app.focusedIsEditor && app.tapp.GetFocus() == app.editor.Primitive()
+					}
+					return !app.focusedIsEditor && app.tapp.GetFocus() == app.result.Primitive()
+				})
+			}
+			if !onEditor {
+				onUI(app, app.focusResultPanel)
+			}
+			if !panel() {
+				t.Fatalf("%s, onEditor=%v: wrong panel at the start", popup.name, onEditor)
+			}
+			screen.InjectKey(popup.key, 0, tcell.ModNone)
+			eventually(t, popup.name+" to open", visible)
+			screen.InjectKey(tcell.KeyEscape, 0, tcell.ModNone)
+			eventually(t, popup.name+" to close", func() bool { return !visible() })
+			if !panel() {
+				t.Errorf("%s, onEditor=%v: the focus did not come back", popup.name, onEditor)
+			}
+		}
+	}
+}

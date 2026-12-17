@@ -871,24 +871,34 @@ func (a *App) handleSearchDone(key tcell.Key) {
 	}
 }
 
+// readyRequest is a request ready to go: method, path and body resolved
+// (variables substituted, body validated), along with the path and body as
+// typed in the editor.
+type readyRequest struct {
+	method, path string
+	body         []byte
+	typedPath    string
+	typedBody    []byte
+}
+
 // currentRequest reads the request under the cursor — variables substituted,
 // body validated. On failure the error is on the status bar and ok is false.
-func (a *App) currentRequest() (method, path string, body []byte, ok bool) {
+func (a *App) currentRequest() (readyRequest, bool) {
 	req, err := parser.RequestAtLine(a.editor.Text(), a.editor.CursorLine())
 	if err != nil {
 		a.status.SetError(err.Error())
-		return "", "", nil, false
+		return readyRequest{}, false
 	}
-	path, body, err = a.resolveRequest(req)
+	path, body, err := a.resolveRequest(req)
 	if err != nil {
 		a.status.SetError(err.Error())
-		return "", "", nil, false
+		return readyRequest{}, false
 	}
 	if err := parser.ValidateBody(body); err != nil {
 		a.status.SetError(err.Error())
-		return "", "", nil, false
+		return readyRequest{}, false
 	}
-	return req.Method, path, body, true
+	return readyRequest{method: req.Method, path: path, body: body, typedPath: req.Path, typedBody: req.Body}, true
 }
 
 func (a *App) executeCurrent() {
@@ -898,22 +908,22 @@ func (a *App) executeCurrent() {
 		// confirmation then be cancelled.
 		a.status.SetIdle()
 	}
-	method, path, body, ok := a.currentRequest()
+	rr, ok := a.currentRequest()
 	if !ok {
 		return
 	}
 	// Checked last: a request refused for another reason is never confirmed.
-	if !esclient.IsRead(method, path) {
+	if !esclient.IsRead(rr.method, rr.path) {
 		switch a.protection {
 		case config.ProtectionReadOnly:
-			a.status.SetError(fmt.Sprintf(a.msgs.ErrReadOnlyWriteFmt, method, path))
+			a.status.SetError(fmt.Sprintf(a.msgs.ErrReadOnlyWriteFmt, rr.method, rr.path))
 			return
 		case config.ProtectionConfirm:
-			a.confirmWrite(method, path, body)
+			a.confirmWrite(rr)
 			return
 		}
 	}
-	a.send(method, path, body)
+	a.send(rr)
 }
 
 // runningRequest is a request sent whose answer is awaited (App.running).
@@ -936,10 +946,11 @@ const elapsedTick = time.Second
 
 // send executes a request ready to go — the one under the cursor, variables
 // substituted, body validated — and displays its result.
-func (a *App) send(method, path string, body []byte) {
+func (a *App) send(rr readyRequest) {
 	a.stopWatch(false)
 	a.status.SetRunning()
-	a.launch(method, path, body, func(result *esclient.Result, err error) func() {
+	method, path := rr.method, rr.path
+	a.launch(rr, func(result *esclient.Result, err error) func() {
 		// Indenting and colorizing a large response takes time: done here,
 		// not in the interface's goroutine, which it would freeze.
 		var rendered renderedResult
@@ -975,7 +986,7 @@ func (a *App) showAnswer(method, path string, result *esclient.Result, err error
 // function that displays it: run in the interface's goroutine, only if this
 // answer is still the one expected (neither replaced nor abandoned). The
 // status bar's message at the call is the one the elapsed time replaces.
-func (a *App) launch(method, path string, body []byte, prepare func(*esclient.Result, error) func()) {
+func (a *App) launch(rr readyRequest, prepare func(*esclient.Result, error) func()) {
 	// A read still in flight is cancelled: its answer would no longer be
 	// displayed, and a heavy search would keep loading the cluster. A write
 	// is left to finish — cut short, no one could tell whether it went
@@ -986,13 +997,13 @@ func (a *App) launch(method, path string, body []byte, prepare func(*esclient.Re
 	a.execution++
 	execution := a.execution
 	ctx, cancel := context.WithTimeout(context.Background(), a.timeout)
-	req := &runningRequest{cancel: cancel, started: time.Now(), read: esclient.IsRead(method, path), status: a.status.Version()}
+	req := &runningRequest{cancel: cancel, started: time.Now(), read: esclient.IsRead(rr.method, rr.path), status: a.status.Version()}
 	a.running = req
 	go a.showElapsed(ctx, req)
 
 	go func() {
 		defer cancel()
-		result, err := a.client.Execute(ctx, method, path, body)
+		result, err := a.client.Execute(ctx, rr.method, rr.path, rr.body)
 		display := prepare(result, err)
 
 		a.tapp.QueueUpdateDraw(func() {

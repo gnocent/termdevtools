@@ -119,7 +119,7 @@ const (
 // cluster in confirm protection (SPEC.md §5). The focus starts on Cancel,
 // so that Enter pressed out of habit sends nothing; Escape cancels too. What
 // is sent once confirmed is the request as it was resolved on Ctrl+E.
-func (a *App) confirmWrite(method, path string, body []byte) {
+func (a *App) confirmWrite(rr readyRequest) {
 	cluster := a.clusterURL
 	if label := bannerLabel(a.label); label != "" {
 		cluster = label + " — " + cluster
@@ -129,7 +129,7 @@ func (a *App) confirmWrite(method, path string, body []byte) {
 	// it holds, and margins of the frame would let the panels behind show
 	// through.
 	text := tview.NewTextView().SetWordWrap(true).
-		SetText(fmt.Sprintf(a.msgs.ConfirmWriteFmt, cluster, method, confirmPath(path)))
+		SetText(fmt.Sprintf(a.msgs.ConfirmWriteFmt, cluster, rr.method, confirmPath(rr.path)))
 	text.SetBorderPadding(0, 0, 1, 1)
 	// Not to be clicked into: the keys would go to the text, Escape included.
 	text.SetMouseCapture(func(action tview.MouseAction, event *tcell.EventMouse) (tview.MouseAction, *tcell.EventMouse) {
@@ -139,7 +139,7 @@ func (a *App) confirmWrite(method, path string, body []byte) {
 	done := func(confirmed bool) {
 		a.closeConfirm()
 		if confirmed {
-			a.send(method, path, body)
+			a.send(rr)
 			return
 		}
 		a.status.SetInfo(a.msgs.InfoWriteCancelled)

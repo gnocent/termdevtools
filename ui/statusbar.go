@@ -167,11 +167,20 @@ func (sb *StatusBar) SetWarning(message string) {
 
 // SetResult displays the result of a completed request.
 func (sb *StatusBar) SetResult(statusCode int, duration time.Duration) {
+	sb.SetResultNote(statusCode, duration, "")
+}
+
+// SetResultNote is SetResult followed by note, which turns a success yellow:
+// an error status stays red.
+func (sb *StatusBar) SetResultNote(statusCode int, duration time.Duration, note string) {
 	color := "green"
-	if statusCode >= 400 || statusCode == 0 {
+	switch {
+	case statusCode >= 400 || statusCode == 0:
 		color = "red"
+	case note != "":
+		color = "yellow"
 	}
-	sb.render(fmt.Sprintf(sb.msgs.StatusResultFmt, statusCode, duration.Round(time.Millisecond)), color)
+	sb.render(fmt.Sprintf(sb.msgs.StatusResultFmt, statusCode, duration.Round(time.Millisecond))+note, color)
 }
 
 // SetError displays an error message (invalid request, unreachable cluster...).

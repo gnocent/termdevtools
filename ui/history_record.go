@@ -3,6 +3,8 @@ package ui
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io/fs"
 	"time"
 
 	"github.com/gnocent/termdevtools/esclient"
@@ -15,9 +17,11 @@ import (
 // Execute returns; nil if nothing is recorded (history off). watch is the
 // watch interval in seconds, 0 if not watched.
 //
-// The errors of both writes are dropped here for now: they are the only two
-// places to wire a failure report to.
-func (a *App) recordStart(rr readyRequest, watch int) func(res *esclient.Result, err error, started time.Time) {
+// A failed write never gets in the way of the request: the error of Start is
+// kept for the next result shown (noteHistoryError); that of Finish, which
+// happens off the interface's goroutine, is returned by the function for
+// launch to hand over.
+func (a *App) recordStart(rr readyRequest, watch int) func(res *esclient.Result, err error, started time.Time) error {
 	if a.history == nil {
 		return nil
 	}
@@ -35,15 +39,40 @@ func (a *App) recordStart(rr readyRequest, watch int) func(res *esclient.Result,
 	if entry.NoBody == "" {
 		entry.Body = string(rr.typedBody)
 	}
-	_ = log.Start(entry)
-	return func(res *esclient.Result, err error, started time.Time) {
+	a.noteHistoryError(log.Start(entry))
+	return func(res *esclient.Result, err error, started time.Time) error {
 		switch {
 		case err == nil:
-			_ = log.Finish(entry.At, res.StatusCode, res.Duration)
+			return log.Finish(entry.At, res.StatusCode, res.Duration)
 		case errors.Is(err, context.Canceled):
 			// Abandoned or replaced: the outcome is unknown.
 		default:
-			_ = log.Finish(entry.At, 0, time.Since(started))
+			return log.Finish(entry.At, 0, time.Since(started))
 		}
+		return nil
 	}
+}
+
+// noteHistoryError keeps the first failure to write the history, to be told
+// once with the next result shown (takeHistoryNote). Interface goroutine only.
+func (a *App) noteHistoryError(err error) {
+	if err == nil || a.historyWarned || a.historyIssue != "" {
+		return
+	}
+	var pe *fs.PathError
+	if errors.As(err, &pe) {
+		err = pe.Err
+	}
+	a.historyIssue = err.Error()
+}
+
+// takeHistoryNote returns what to append to the message of the result being
+// shown, once per App: empty if there is nothing to say or it was said.
+func (a *App) takeHistoryNote() string {
+	if a.historyIssue == "" {
+		return ""
+	}
+	note := fmt.Sprintf(a.msgs.HistoryFailFmt, a.historyIssue)
+	a.historyIssue, a.historyWarned = "", true
+	return note
 }

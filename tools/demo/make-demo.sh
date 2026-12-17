@@ -170,7 +170,7 @@ Set TypingSpeed 45ms
 Set WaitTimeout 20s
 # Fewer frames than VHS's default 50 per second, which a slower machine
 # can't capture in time: playback then runs faster than the pauses below.
-# A busy machine can still cause it: the gif should last about 75 seconds.
+# A busy machine can still cause it: the gif should last about 85 seconds.
 Set Framerate 20
 
 Hide
@@ -316,6 +316,16 @@ Down
 Enter
 Wait+Screen /ES 9\.5\.4/
 Sleep 2500ms
+
+# What was run on this cluster (Ctrl+P), the most recent first; typing
+# filters, here on the search's body.
+Ctrl+P
+Wait+Screen /History \(/
+Sleep 3000ms
+Type "error"
+Sleep 3000ms
+Escape
+Sleep 800ms
 
 # A write on the protected cluster waits for confirmation; Enter cancels.
 Hide

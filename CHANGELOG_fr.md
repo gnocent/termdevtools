@@ -2,6 +2,26 @@
 
 # Journal des versions
 
+## Non publié — 0.9.4 (bêta)
+
+**En une phrase** : `Ctrl+P` liste les requêtes déjà exécutées sur le cluster, pour en retrouver une et la relancer.
+
+### Nouveautés
+
+- **Historique d'exécution (`Ctrl+P`)** : une ligne par exécution, la plus récente en haut — date, statut, durée, requête — avec un aperçu. Tapez pour filtrer, `Entrée` mène à la requête dans l'éditeur, rajoutée si elle n'y est plus ; `Ctrl+E` l'exécute. Il est conservé d'une session à l'autre, dans un fichier par cluster, pour les 1000 dernières exécutions.
+- **Une trace de ce qui a été envoyé** : une requête est notée à son envoi ; une écriture abandonnée par `Echap`, ou interrompue par un plantage, y figure donc aussi. Une requête avec variables montre le chemin réellement envoyé : `DELETE logs-2025`, et pas seulement `DELETE ${index}`.
+- **Ce qui n'est pas gardé** : les réponses, les valeurs des variables d'un corps, et le corps des requêtes qui semblent porter un secret (API de sécurité, clés comme `password` ou `api_key`) ou dépassent 16 Kio.
+- **`history: false`** dans `config.yaml` le coupe.
+
+### Avant de passer de la 0.9.3
+
+- **Les requêtes sont désormais gardées sur disque**, dans `~/.config/termdevtools/history_<cluster>.jsonl`, lisible par vous seul. Pour l'éviter, ajoutez `history: false` à `config.yaml` avant le premier lancement. Sinon, le paramètre est ajouté au fichier, à `true`.
+
+### Limites connues
+
+- Un secret sous une clé anodine, ou dans le chemin, n'est pas reconnu : il est gardé avec la requête.
+- Certains terminaux gardent `Ctrl+P` pour eux.
+
 ## 0.9.3 (bêta) — décembre 2026
 
 **En une phrase** : `Ctrl+R` rejoue la requête sous le curseur toutes les N secondes et surligne ce qui a changé.

@@ -11,6 +11,7 @@ La vue **DevTools** de Kibana dans un terminal, pour interroger un cluster Elast
 > [!IMPORTANT]
 > **Nouveautés, version par version** — détail et limites connues dans le [journal des versions](CHANGELOG_fr.md)
 >
+> - **0.9.4** — historique d'exécution : `Ctrl+P` liste les requêtes déjà exécutées sur le cluster, pour en retrouver une et la relancer.
 > - **0.9.3** — mode watch : `Ctrl+R` rejoue une requête toutes les N secondes et surligne ce qui a changé.
 > - **0.9.2** — `Tab` complète les noms d'index, d'alias et de data streams du cluster, puis les endpoints d'un index (`logs/_se`).
 > - **0.9.1** — `F12` ouvre les requêtes dans votre propre éditeur (Vim, Neovim…), `Ctrl+U` supprime une ligne, Go 1.27.5.
@@ -38,6 +39,7 @@ La vue **DevTools** de Kibana dans un terminal, pour interroger un cluster Elast
 - **Exécution au curseur** (`Ctrl+E`) : plusieurs requêtes cohabitent dans l'éditeur, celle sous le curseur part.
 - **Mode watch** (`Ctrl+R`) : la requête sous le curseur est rejouée toutes les N secondes, et ce qui a changé depuis le passage précédent est surligné — une relocalisation, un reindex, un cluster qui repasse au vert.
 - **Catalogue de recettes** (`F8`) : une centaine de requêtes prêtes à l'emploi pour les investigations courantes, filtrées à la frappe ; ajoutez les vôtres.
+- **Historique d'exécution** (`Ctrl+P`) : ce que vous avez lancé sur ce cluster, quand, et avec quel résultat, conservé d'une session à l'autre ; filtrez, `Entrée`, et la requête est de retour dans l'éditeur.
 - **S'adapte au cluster** : Elasticsearch 7.17 à 9.x, OpenSearch 2.x et 3.x, détectés à la connexion ; seul ce qui existe sur ce cluster est proposé.
 - **Auto-complétion** (`Tab`) des endpoints, des noms de vos index, alias et data streams, et des colonnes `_cat` (`h=`, `s=`) ; noms et colonnes sont demandés au cluster lui-même.
 - **Plusieurs clusters dans une session** (`Ctrl+O`) : une requête en cours continue hors écran, la barre de statut signale sa réponse.
@@ -84,7 +86,7 @@ Rien à préparer : `~/.config/termdevtools/config.yaml` est créé au premier l
 
 - **Secret sans ressaisie** : `secret_env: ES_PW` ou `secret_file: ~/.es-prod.secret` sur l'entrée d'un cluster.
 - **Proxy** : `HTTPS_PROXY` / `HTTP_PROXY` / `NO_PROXY`, ou `proxy:` par cluster (`http://…`, `socks5://…`, `none`).
-- **Langue** (`language: fr`, ou `F3`) et **souris** (`mouse: true`, désactivée par défaut).
+- **Langue** (`language: fr`, ou `F3`), **souris** (`mouse: true`, désactivée par défaut) et **historique d'exécution** (`history: false` le coupe).
 - **Vos fichiers**, dans `~/.config/termdevtools/` : requêtes et variables `${nom}` par cluster, vos recettes (`recipes/`) et endpoints, rechargés avec `F7` ; `termdevtools --export-defaults <dossier>` écrit ceux du binaire.
 
 Chaque réglage et chaque fichier : [guide, §5 et §6](INSTALL_fr.md#5-réglages--configyaml).
@@ -103,6 +105,7 @@ Chaque réglage et chaque fichier : [guide, §5 et §6](INSTALL_fr.md#5-réglage
 | Modifier les requêtes dans votre propre éditeur (`$VISUAL`, `$EDITOR`) | `F12` (un éditeur graphique a besoin de son option d'attente : `code -w`) |
 | Sauvegarder (gauche) / exporter (droite) | `Ctrl+S` |
 | Catalogue de recettes | `F8` |
+| Historique d'exécution | `Ctrl+P` |
 | Compléter un endpoint, un nom d'index ou une colonne | `Tab`, `F10` ou `Ctrl+Espace` |
 | Reformater le JSON sous le curseur | `F4` |
 | Copier la requête en commande `curl` | `F9` |
@@ -120,7 +123,8 @@ Selon le terminal, certaines combinaisons n'arrivent pas : `Ctrl+Entrée` (utili
 **Ce que le programme fait, et ne fait pas**
 
 - **Il ne parle qu'au cluster choisi**, à travers un proxy seulement si votre environnement ou `config.yaml` en désigne un, et en l'affichant. Aucune télémétrie, aucune recherche de mise à jour, aucune commande externe.
-- **Aucun secret n'est écrit sur le disque** : il est saisi à chaque connexion, ou lu dans la variable ou le fichier que vous désignez — ce fichier-là est à protéger. Une URL contenant des identifiants est refusée.
+- **Aucun secret de connexion n'est écrit sur le disque** : il est saisi à chaque connexion, ou lu dans la variable ou le fichier que vous désignez — ce fichier-là est à protéger. Une URL contenant des identifiants est refusée.
+- **L'historique garde vos requêtes, jamais les réponses**, et écarte le corps de celles qui semblent porter un secret (API de sécurité, clés `password`, `api_key`…). Il ne peut pas reconnaître un secret sous un nom anodin : `history: false` le coupe.
 - **TLS vérifié par défaut** (TLS 1.2 au minimum) ; les redirections ne sont jamais suivies.
 - **Rien de ce qui est affiché n'est interprété par le terminal**, quelle que soit la réponse du cluster.
 - **Fichiers à vous seul** (`0600`, dossiers `0700`, sous Linux et macOS), écrits de façon atomique ; `F9` n'inclut jamais les secrets.

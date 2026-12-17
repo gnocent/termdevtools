@@ -2,6 +2,26 @@
 
 # Changelog
 
+## Unreleased — 0.9.4 (beta)
+
+**In one sentence**: `Ctrl+P` lists the requests already run on the cluster, to find one again and run it anew.
+
+### What's new
+
+- **Execution history (`Ctrl+P`)**: one line per execution, the most recent first — date, status, duration, request — with a preview. Type to filter, `Enter` takes you to the request in the editor, added back if it is no longer there; `Ctrl+E` runs it. It is kept from one session to the next, one file per cluster, for the last 1000 executions.
+- **A record of what was sent**: a request is noted when it goes out, so a write abandoned with `Esc`, or cut short by a crash, is listed too. A request with variables shows the path actually sent: `DELETE logs-2025`, not only `DELETE ${index}`.
+- **What isn't kept**: the responses, the values of variables in a body, and the body of requests that look like they carry a secret (security APIs, keys such as `password` or `api_key`) or exceed 16 KiB.
+- **`history: false`** in `config.yaml` turns it off.
+
+### Before upgrading from 0.9.3
+
+- **Requests are now kept on disk**, in `~/.config/termdevtools/history_<cluster>.jsonl`, readable by you alone. To avoid it, add `history: false` to `config.yaml` before the first launch. The setting is otherwise added to the file, at `true`.
+
+### Known limits
+
+- A secret under an unremarkable key, or in the path, isn't recognized: it is kept with the request.
+- Some terminals keep `Ctrl+P` for themselves.
+
 ## 0.9.3 (beta) — December 2026
 
 **In one sentence**: `Ctrl+R` runs the request under the cursor again every N seconds and highlights what changed.

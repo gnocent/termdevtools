@@ -180,6 +180,7 @@ The token is never saved: it is asked again on every connection, and TermDevTool
   ```
 - **`Ctrl+E`** runs the request the cursor is in; the result shows up **on the right**.
 - **`F8`** opens the recipe catalog: type a few words (`unassigned`, `disk`, `snapshot`…), choose with the arrow keys, `Enter` inserts the recipe at the end of the editor, ready to run.
+- **`Ctrl+P`** lists the requests already run on this cluster: type to filter, `Enter` brings one back into the editor, ready to run.
 - **`Tab`** (or `F10`) completes an endpoint being typed, and the columns of `_cat` commands after `h=` or `s=`.
 - **`Ctrl+S`** saves your requests for this cluster; they are saved on quitting with **`Ctrl+C`** too.
 - **`F1`** lists every shortcut.
@@ -200,6 +201,7 @@ If the `XDG_CONFIG_HOME` variable is set, the directory is `$XDG_CONFIG_HOME/ter
 | `default_timeout_seconds` | `120` | Maximum duration of a request, in seconds. |
 | `language` | `en` | Interface language: `en` or `fr`. `F3` changes it and updates this line. |
 | `mouse` | `false` | Enables the mouse (click to switch panel, to choose in a list). Left off, the terminal's own selection and copy-paste stay available. |
+| `history` | `true` | Keeps the requests run on each cluster, for `Ctrl+P` (§6). `false`: nothing is read nor written; the existing files stay, delete them if you wish. |
 | `default_ca_dir` | `/etc/pki/tls/certs` on Linux, empty elsewhere | Directory where the picker of the *CA file* field (`Enter` on it) starts. The field itself stays empty until a file is chosen. |
 | `default_client_cert_dir` | same | The same for the client's certificate and key. |
 | `clusters` | empty | The connection history, most recent first. Kept up to date by the program. |
@@ -274,6 +276,7 @@ All of them live in the configuration directory (§5), and none is required.
 |---|---|---|
 | `queries_<cluster>.txt` | The content of the editor for that cluster. | `Ctrl+S`, and on quitting |
 | `variables_<cluster>.txt` | Your `${name}` variables for that cluster, one per line: `index=my-index`. | the program, on the first connection |
+| `history_<cluster>.jsonl` | The last 1000 requests run on that cluster, with their date, status and duration — never the answers, nor the bodies that look like they carry a secret. Delete it to clear the history. | the program, on every request run |
 | `recipes/*.txt` | Your recipes, added to the catalog. | the program creates a commented template, `my-recipes.txt` |
 | `endpoints.txt` | Your endpoints, added to completion: one per line. | you |
 | `exports/` | The exported results, one timestamped file per export. | `Ctrl+S` on the result |

@@ -18,6 +18,12 @@ language: en
 # copies the result either way). Optional.
 mouse: false
 
+# Execution history: the requests run on each cluster, listed by Ctrl+P, are
+# kept in this directory (history_<url>.jsonl) — never the responses, nor the
+# bodies that look like they contain a secret. false: nothing is read nor
+# written, and an existing file is left alone. Optional.
+history: true
+
 # Directories browsed by the certificate picker (Enter on a certificate field
 # when entering a new connection, §3.0) to list the files available; the
 # fields themselves stay empty until a file is chosen. By default: the

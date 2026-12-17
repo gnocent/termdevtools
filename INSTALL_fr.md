@@ -180,6 +180,7 @@ Le jeton n'est jamais enregistré : il est redemandé à chaque connexion, et Te
   ```
 - **`Ctrl+E`** exécute la requête où se trouve le curseur ; le résultat s'affiche **à droite**.
 - **`F8`** ouvre le catalogue de recettes : tapez quelques mots (`unassigned`, `disk`, `snapshot`…), choisissez avec les flèches, `Entrée` insère la recette à la fin de l'éditeur, prête à être exécutée.
+- **`Ctrl+P`** liste les requêtes déjà exécutées sur ce cluster : tapez pour filtrer, `Entrée` en ramène une dans l'éditeur, prête à être exécutée.
 - **`Tab`** (ou `F10`) complète un endpoint en cours de frappe, et les colonnes des commandes `_cat` après `h=` ou `s=`.
 - **`Ctrl+S`** sauvegarde vos requêtes pour ce cluster ; elles le sont aussi en quittant avec **`Ctrl+C`**.
 - **`F1`** affiche tous les raccourcis.
@@ -200,6 +201,7 @@ Si la variable `XDG_CONFIG_HOME` est définie, le dossier est `$XDG_CONFIG_HOME/
 | `default_timeout_seconds` | `120` | Délai maximal d'une requête, en secondes. |
 | `language` | `en` | Langue de l'interface : `en` ou `fr`. `F3` la change et met cette ligne à jour. |
 | `mouse` | `false` | Active la souris (clic pour changer de panneau, choisir dans une liste). Désactivée, la sélection et le copier-coller du terminal restent disponibles. |
+| `history` | `true` | Garde les requêtes exécutées sur chaque cluster, pour `Ctrl+P` (§6). `false` : rien n'est lu ni écrit ; les fichiers existants restent, supprimez-les si vous le souhaitez. |
 | `default_ca_dir` | `/etc/pki/tls/certs` sous Linux, vide ailleurs | Dossier d'où part le sélecteur du champ *Fichier CA* (`Entrée` dessus). Le champ lui-même reste vide tant qu'aucun fichier n'est choisi. |
 | `default_client_cert_dir` | idem | Même chose pour le certificat et la clé du client. |
 | `clusters` | vide | L'historique des connexions, le plus récent en premier. Tenu à jour par le programme. |
@@ -274,6 +276,7 @@ Tous se trouvent dans le dossier de configuration (§5), et aucun n'est obligato
 |---|---|---|
 | `queries_<cluster>.txt` | Le contenu de l'éditeur pour ce cluster. | `Ctrl+S`, et en quittant |
 | `variables_<cluster>.txt` | Vos variables `${nom}` pour ce cluster, une par ligne : `index=mon-index`. | le programme, à la première connexion |
+| `history_<cluster>.jsonl` | Les 1000 dernières requêtes exécutées sur ce cluster, avec leur date, leur statut et leur durée — jamais les réponses, ni les corps qui semblent porter un secret. Supprimez-le pour vider l'historique. | le programme, à chaque requête exécutée |
 | `recipes/*.txt` | Vos recettes, ajoutées au catalogue. | le programme crée un modèle commenté, `my-recipes.txt` |
 | `endpoints.txt` | Vos endpoints, ajoutés à la complétion : un par ligne. | vous |
 | `exports/` | Les résultats exportés, un fichier horodaté par export. | `Ctrl+S` sur le résultat |

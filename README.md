@@ -11,6 +11,7 @@ Kibana's **DevTools** view in a terminal, to query an Elasticsearch or OpenSearc
 > [!IMPORTANT]
 > **What's new, release by release** — details and known limits in the [changelog](CHANGELOG.md)
 >
+> - **0.9.4** — execution history: `Ctrl+P` lists the requests already run on the cluster, to find one again and run it anew.
 > - **0.9.3** — watch mode: `Ctrl+R` runs a request again every N seconds and highlights what changed.
 > - **0.9.2** — `Tab` completes the names of the cluster's indices, aliases and data streams, then the endpoints of an index (`logs/_se`).
 > - **0.9.1** — `F12` opens the requests in your own editor (Vim, Neovim…), `Ctrl+U` deletes a line, Go 1.27.5.
@@ -38,6 +39,7 @@ Kibana's **DevTools** view in a terminal, to query an Elasticsearch or OpenSearc
 - **Execute at cursor** (`Ctrl+E`): several requests live in the editor, the one under the cursor is sent.
 - **Watch mode** (`Ctrl+R`): the request under the cursor runs again every N seconds, and what changed since the previous run is highlighted — a relocation, a reindex, a cluster turning green.
 - **Recipe catalog** (`F8`): about a hundred ready-made requests for the usual investigations, filtered as you type; add your own.
+- **Execution history** (`Ctrl+P`): what you ran on this cluster, when, and with what result, kept from one session to the next; filter, `Enter`, and the request is back in the editor.
 - **Adapts to the cluster**: Elasticsearch 7.17 to 9.x, OpenSearch 2.x and 3.x, detected at connection; only what exists on that cluster is offered.
 - **Auto-completion** (`Tab`) of endpoints, of the names of your indices, aliases and data streams, and of `_cat` columns (`h=`, `s=`); names and columns are asked from the cluster itself.
 - **Several clusters in one session** (`Ctrl+O`): a request in progress carries on off screen, the status bar says when its answer comes.
@@ -84,7 +86,7 @@ Nothing to prepare: `~/.config/termdevtools/config.yaml` is created on first lau
 
 - **Secret without retyping**: `secret_env: ES_PW` or `secret_file: ~/.es-prod.secret` on a cluster's entry.
 - **Proxy**: `HTTPS_PROXY` / `HTTP_PROXY` / `NO_PROXY`, or `proxy:` per cluster (`http://…`, `socks5://…`, `none`).
-- **Language** (`language: fr`, or `F3`) and **mouse** (`mouse: true`, off by default).
+- **Language** (`language: fr`, or `F3`), **mouse** (`mouse: true`, off by default) and **execution history** (`history: false` turns it off).
 - **Your files**, in `~/.config/termdevtools/`: requests and `${name}` variables per cluster, your recipes (`recipes/`) and endpoints, reloaded with `F7`; `termdevtools --export-defaults <directory>` writes out the built-in ones.
 
 Every setting and every file: [guide, §5 and §6](INSTALL.md#5-settings-configyaml).
@@ -103,6 +105,7 @@ Every setting and every file: [guide, §5 and §6](INSTALL.md#5-settings-configy
 | Edit the requests in your own editor (`$VISUAL`, `$EDITOR`) | `F12` (a graphical editor needs its wait option: `code -w`) |
 | Save (left) / export (right) | `Ctrl+S` |
 | Recipe catalog | `F8` |
+| Execution history | `Ctrl+P` |
 | Complete an endpoint, an index name or a column | `Tab`, `F10` or `Ctrl+Space` |
 | Reformat the JSON under the cursor | `F4` |
 | Copy the request as a `curl` command | `F9` |
@@ -120,7 +123,8 @@ Depending on the terminal, some combinations don't get through: `Ctrl+Enter` (us
 **What the program does, and doesn't**
 
 - **It only talks to the cluster you chose**, through a proxy only if your environment or `config.yaml` designates one, and showing it. No telemetry, no update check, no external command.
-- **No secret is ever written to disk**: it is typed on every connection, or read from the variable or the file you name — that file is yours to protect. A URL carrying credentials is refused.
+- **No connection secret is ever written to disk**: it is typed on every connection, or read from the variable or the file you name — that file is yours to protect. A URL carrying credentials is refused.
+- **The history keeps your requests, never the answers**, and leaves out the body of those that look like they carry a secret (security APIs, `password`, `api_key`… keys). It can't recognize a secret under an unremarkable name: `history: false` turns it off.
 - **TLS verified by default** (TLS 1.2 at least); redirections are never followed.
 - **Nothing displayed is interpreted by the terminal**, whatever the cluster answers.
 - **Files for you alone** (`0600`, directories `0700`, on Linux and macOS), written atomically; `F9` never includes the secrets.

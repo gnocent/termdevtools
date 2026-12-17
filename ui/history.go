@@ -12,6 +12,7 @@ import (
 
 	"github.com/gnocent/termdevtools/esclient"
 	"github.com/gnocent/termdevtools/history"
+	"github.com/gnocent/termdevtools/parser"
 )
 
 // historyPageName is the tview.Pages key of the history window.
@@ -35,6 +36,12 @@ type historyWindow struct {
 	// all is what the file held when the window was opened; shown is what is
 	// listed, in list order.
 	all, shown []history.Entry
+	// haystacks holds, for each entry of all, the lowercased text the filter
+	// looks in. It is built once per opening (and language change), so that
+	// typing does not lowercase megabytes of bodies at every key.
+	haystacks []string
+	// shownFrom maps a listed row to its entry in all.
+	shownFrom []int
 	// marked is the row drawn plain, because it is the selected one (-1 for
 	// none).
 	marked int
@@ -58,6 +65,7 @@ func newHistoryWindow(a *App) *historyWindow {
 	// own current item is updated.
 	h.list.SetChangedFunc(func(index int, _, _ string, _ rune) { h.mark(index) })
 	h.list.SetDoneFunc(func() { a.closeHistory() })
+	h.list.SetSelectedFunc(func(index int, _, _ string, _ rune) { h.use(index) })
 	h.preview.SetFocusFunc(func() { a.tapp.SetFocus(h.filter) })
 
 	h.frame = tview.NewFlex().SetDirection(tview.FlexRow).
@@ -75,6 +83,7 @@ func (h *historyWindow) overlay() tview.Primitive { return popupOver(h.frame) }
 func (h *historyWindow) applyLanguage() {
 	h.filter.SetLabel(h.app.msgs.RecipeFilterLabel)
 	current := h.list.GetCurrentItem()
+	h.prepare()
 	h.refresh() // dates and texts are in the new language
 	if current > 0 && current < h.list.GetItemCount() {
 		h.list.SetCurrentItem(current)
@@ -89,14 +98,59 @@ func (h *historyWindow) open() error {
 		return err
 	}
 	h.all = entries
+	h.prepare()
 	h.filter.SetText("") // triggers refresh through the changed callback...
 	h.refresh()          // ...unless the text was already empty
 	return nil
 }
 
-// refresh rebuilds the list.
+// status is an execution's status as listed, without its color.
+func (h *historyWindow) status(e history.Entry) string {
+	switch {
+	case !e.Done:
+		return "—"
+	case e.Status == 0:
+		return h.app.msgs.HistoryFailed
+	}
+	return strconv.Itoa(e.Status)
+}
+
+// watched is the mention that follows the path of a watched request.
+func (h *historyWindow) watched(e history.Entry) string {
+	return fmt.Sprintf(h.app.msgs.HistoryWatchedFmt, e.Watch)
+}
+
+// prepare builds the text the filter looks in for each execution: method,
+// path as typed and as sent, kept body, status and watch mention, as shown.
+func (h *historyWindow) prepare() {
+	h.haystacks = h.haystacks[:0]
+	for _, e := range h.all {
+		parts := []string{e.Method, e.Path, e.Sent, e.Body, h.status(e)}
+		if e.Watch > 0 {
+			parts = append(parts, h.watched(e))
+		}
+		h.haystacks = append(h.haystacks, strings.ToLower(strings.Join(parts, " ")))
+	}
+}
+
+// refresh rebuilds the list from the filter: every word typed must appear
+// (case-insensitively) somewhere in the execution.
 func (h *historyWindow) refresh() {
-	h.shown = append(h.shown[:0], h.all...)
+	words := strings.Fields(strings.ToLower(h.filter.GetText()))
+	h.shown, h.shownFrom = h.shown[:0], h.shownFrom[:0]
+	for i, e := range h.all {
+		matches := true
+		for _, w := range words {
+			if !strings.Contains(h.haystacks[i], w) {
+				matches = false
+				break
+			}
+		}
+		if matches {
+			h.shown = append(h.shown, e)
+			h.shownFrom = append(h.shownFrom, i)
+		}
+	}
 	h.marked = -1
 	h.list.Clear()
 	for _, e := range h.shown {
@@ -132,18 +186,19 @@ func (h *historyWindow) label(e history.Entry, plain bool) string {
 	msgs := h.app.msgs
 	date := e.At.Local().Format(msgs.HistoryTimeFormat)
 
-	status, statusTag := "—", "yellow"
+	status, statusTag := h.status(e), "red"
 	switch {
-	case e.Done && e.Status == 0:
-		status, statusTag = msgs.HistoryFailed, "red"
-	case e.Done && e.Status >= 200 && e.Status < 300:
-		status, statusTag = strconv.Itoa(e.Status), "green"
-	case e.Done:
-		status, statusTag = strconv.Itoa(e.Status), "red"
+	case !e.Done:
+		statusTag = "yellow"
+	case e.Status >= 200 && e.Status < 300:
+		statusTag = "green"
 	}
 	var duration string
 	if e.Done {
 		duration = e.Duration.Round(time.Millisecond).String()
+		if e.Duration >= time.Minute {
+			duration = e.Duration.Round(time.Second).String()
+		}
 	}
 	status, duration = padLeft(status, 5), padLeft(duration, 7)
 
@@ -153,7 +208,7 @@ func (h *historyWindow) label(e history.Entry, plain bool) string {
 	}
 	request := e.Method + " " + path
 	if e.Watch > 0 {
-		request += " " + fmt.Sprintf(msgs.HistoryWatchedFmt, e.Watch)
+		request += " " + h.watched(e)
 	}
 	room := historyRowWidth - utf8.RuneCountInString(date) - 1 - utf8.RuneCountInString(status) - 1 - utf8.RuneCountInString(duration) - 2
 	request = cutShort(request, max(room, 8))
@@ -225,13 +280,14 @@ func (h *historyWindow) showPreviewOf(index int) {
 }
 
 // handleKey is the filter field's input capture: everything that isn't text
-// editing — moving in the list, leaving. Enter does nothing yet.
+// editing — moving in the list, using the selected execution, leaving.
 func (h *historyWindow) handleKey(event *tcell.EventKey) *tcell.EventKey {
 	switch event.Key() {
 	case tcell.KeyEscape:
 		h.app.closeHistory()
 		return nil
 	case tcell.KeyEnter:
+		h.use(h.list.GetCurrentItem())
 		return nil
 	case tcell.KeyDown, tcell.KeyCtrlN:
 		moveSelection(h.list, 1)
@@ -249,4 +305,51 @@ func (h *historyWindow) handleKey(event *tcell.EventKey) *tcell.EventKey {
 		return nil // nothing to move focus to
 	}
 	return event
+}
+
+// use brings the index-th listed execution back to the editor and closes the
+// window: the cursor goes to the same request if the editor holds it (the
+// one closest to the end if several do), else the request is added at the
+// end. Nothing is sent. With nothing listed, nothing happens.
+func (h *historyWindow) use(index int) {
+	if index < 0 || index >= len(h.shown) {
+		return
+	}
+	e := h.shown[index]
+	a := h.app
+	a.closeHistory()
+	a.focusEditor()
+	when := e.At.Local().Format(a.msgs.HistoryTimeFormat)
+
+	text := a.editor.Text()
+	reqs := parser.ParseAll(text)
+	for i := len(reqs) - 1; i >= 0; i-- {
+		if sameRequest(reqs[i], e) {
+			_, end := lineRangeOffsets(text, reqs[i].StartLine, reqs[i].StartLine)
+			a.editor.SelectRange(end, end)
+			a.status.SetInfo(fmt.Sprintf(a.msgs.HistoryAlreadyFmt, when))
+			return
+		}
+	}
+
+	block := e.Method + " " + e.Path
+	if e.Body != "" {
+		block += "\n" + e.Body
+	}
+	a.editor.AppendBlock(block, 0)
+	if e.NoBody != "" {
+		a.status.SetWarning(fmt.Sprintf(a.msgs.HistoryAddedNoBodyFmt, when))
+		return
+	}
+	a.status.SetInfo(fmt.Sprintf(a.msgs.HistoryAddedFmt, when))
+}
+
+// sameRequest tells whether r is the execution e: same method, same path as
+// typed, and — if the body was kept — the same body, blanks at both ends
+// aside.
+func sameRequest(r parser.Request, e history.Entry) bool {
+	if r.Method != e.Method || r.Path != e.Path {
+		return false
+	}
+	return e.NoBody != "" || strings.TrimSpace(string(r.Body)) == strings.TrimSpace(e.Body)
 }

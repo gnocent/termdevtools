@@ -161,20 +161,23 @@ type Strings struct {
 	InfoRecipeInsertedFmt string // "%s" — the recipe's title
 
 	// Execution history (Ctrl+P, history.go)
-	HistoryTitleFmt      string // "History (%d)" — how many executions are listed
-	HistoryHint          string // keys reminder shown in the window's border
-	HistoryTimeFormat    string // Go layout of an execution's date, local time
-	HistoryEmpty         string
-	HistoryNoMatch       string
-	HistoryFailed        string // status of an execution that got no HTTP response
-	HistoryWatchedFmt    string // "%d" — watch interval in seconds, after the path
-	HistoryActualPathFmt string // "%s" — the path as sent, when it differs from the typed one
-	HistoryNoReplyWrite  string // comment: no reply to a request that may have changed something
-	HistoryNoReplyRead   string // comment: no reply to a read
-	HistoryBodySecret    string // comment: body not kept, it may hold a secret
-	HistoryBodySize      string // comment: body not kept, too big
-	WarnHistoryOff       string
-	ErrHistoryLoadFmt    string // "%s" — why the history file couldn't be read
+	HistoryTitleFmt       string // "History (%d)" — how many executions are listed
+	HistoryHint           string // keys reminder shown in the window's border
+	HistoryTimeFormat     string // Go layout of an execution's date, local time
+	HistoryEmpty          string
+	HistoryNoMatch        string
+	HistoryAddedFmt       string // "%s" — date of the execution; its request was added to the editor
+	HistoryAddedNoBodyFmt string // same, when the body was not kept
+	HistoryAlreadyFmt     string // "%s" — date of the execution; its request is already in the editor
+	HistoryFailed         string // status of an execution that got no HTTP response
+	HistoryWatchedFmt     string // "%d" — watch interval in seconds, after the path
+	HistoryActualPathFmt  string // "%s" — the path as sent, when it differs from the typed one
+	HistoryNoReplyWrite   string // comment: no reply to a request that may have changed something
+	HistoryNoReplyRead    string // comment: no reply to a read
+	HistoryBodySecret     string // comment: body not kept, it may hold a secret
+	HistoryBodySize       string // comment: body not kept, too big
+	WarnHistoryOff        string
+	ErrHistoryLoadFmt     string // "%s" — why the history file couldn't be read
 
 	// Reusable variables (${name}, SPEC.md §3.2)
 	ErrUnknownVariablesFmt string // "unknown variable(s): %s"
@@ -360,6 +363,9 @@ var fr = Strings{
 	HistoryTimeFormat:        "02/01 15:04:05",
 	HistoryEmpty:             "aucune requête exécutée sur ce cluster pour l'instant",
 	HistoryNoMatch:           "aucune exécution ne correspond",
+	HistoryAddedFmt:          "requête du %s ajoutée à l'éditeur",
+	HistoryAddedNoBodyFmt:    "requête du %s ajoutée à l'éditeur, sans son corps",
+	HistoryAlreadyFmt:        "requête du %s : déjà dans l'éditeur",
 	HistoryFailed:            "échec",
 	HistoryWatchedFmt:        "(suivi %d s)",
 	HistoryActualPathFmt:     "# envoyée : %s",
@@ -593,6 +599,9 @@ var en = Strings{
 	HistoryTimeFormat:        "01-02 15:04:05",
 	HistoryEmpty:             "no request run on this cluster yet",
 	HistoryNoMatch:           "no execution matches",
+	HistoryAddedFmt:          "request of %s added to the editor",
+	HistoryAddedNoBodyFmt:    "request of %s added to the editor, without its body",
+	HistoryAlreadyFmt:        "request of %s: already in the editor",
 	HistoryFailed:            "failed",
 	HistoryWatchedFmt:        "(watched %d s)",
 	HistoryActualPathFmt:     "# sent: %s",

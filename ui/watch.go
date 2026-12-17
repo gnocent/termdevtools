@@ -130,6 +130,19 @@ func (a *App) startWatch(rr readyRequest, seconds int) {
 	a.watchPass(w)
 }
 
+// compareBodies compares two rendered bodies: as JSON when both are JSON, as
+// text when neither is. It reports false when one side is JSON and the other
+// is not.
+func compareBodies(path, prevBody string, prevJSON bool, nextBody string, nextJSON bool) (comparison, bool) {
+	switch {
+	case prevJSON && nextJSON:
+		return compareJSON(prevBody, nextBody), true
+	case !prevJSON && !nextJSON:
+		return compareText(path, prevBody, nextBody), true
+	}
+	return comparison{}, false
+}
+
 // watchPass sends one pass of the watch.
 func (a *App) watchPass(w *watchRun) {
 	if w.timer != nil {
@@ -163,12 +176,7 @@ func (a *App) watchPass(w *watchRun) {
 		compared := false
 		tooBig := len(result.Body) > watchCompareLimit || previousSize > watchCompareLimit
 		if !first && !tooBig {
-			switch {
-			case previous.isJSON && rendered.isJSON:
-				cmp, compared = compareJSON(previous.body(), rendered.body()), true
-			case !previous.isJSON && !rendered.isJSON:
-				cmp, compared = compareText(path, previous.body(), rendered.body()), true
-			}
+			cmp, compared = compareBodies(path, previous.body(), previous.isJSON, rendered.body(), rendered.isJSON)
 		}
 		shown := rendered.highlighted(cmp.marks)
 		size := len(result.Body)

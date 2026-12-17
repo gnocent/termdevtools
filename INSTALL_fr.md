@@ -276,7 +276,7 @@ Tous se trouvent dans le dossier de configuration (§5), et aucun n'est obligato
 |---|---|---|
 | `queries_<cluster>.txt` | Le contenu de l'éditeur pour ce cluster. | `Ctrl+S`, et en quittant |
 | `variables_<cluster>.txt` | Vos variables `${nom}` pour ce cluster, une par ligne : `index=mon-index`. | le programme, à la première connexion |
-| `history_<cluster>.jsonl` | Les 1000 dernières requêtes exécutées sur ce cluster, avec leur date, leur statut et leur durée — jamais les réponses, ni les corps qui semblent porter un secret. Supprimez-le pour vider l'historique. | le programme, à chaque requête exécutée |
+| `history_<cluster>.jsonl` | Les requêtes exécutées sur ce cluster, avec leur date, leur statut et leur durée (`Ctrl+P` liste les 1000 dernières) — jamais les réponses, ni les corps qui semblent porter un secret. Supprimez-le pour vider l'historique. | le programme, à chaque requête exécutée |
 | `recipes/*.txt` | Vos recettes, ajoutées au catalogue. | le programme crée un modèle commenté, `my-recipes.txt` |
 | `endpoints.txt` | Vos endpoints, ajoutés à la complétion : un par ligne. | vous |
 | `exports/` | Les résultats exportés, un fichier horodaté par export. | `Ctrl+S` sur le résultat |

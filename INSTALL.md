@@ -276,7 +276,7 @@ All of them live in the configuration directory (§5), and none is required.
 |---|---|---|
 | `queries_<cluster>.txt` | The content of the editor for that cluster. | `Ctrl+S`, and on quitting |
 | `variables_<cluster>.txt` | Your `${name}` variables for that cluster, one per line: `index=my-index`. | the program, on the first connection |
-| `history_<cluster>.jsonl` | The last 1000 requests run on that cluster, with their date, status and duration — never the answers, nor the bodies that look like they carry a secret. Delete it to clear the history. | the program, on every request run |
+| `history_<cluster>.jsonl` | The requests run on that cluster, with their date, status and duration (`Ctrl+P` lists the last 1000) — never the answers, nor the bodies that look like they carry a secret. Delete it to clear the history. | the program, on every request run |
 | `recipes/*.txt` | Your recipes, added to the catalog. | the program creates a commented template, `my-recipes.txt` |
 | `endpoints.txt` | Your endpoints, added to completion: one per line. | you |
 | `exports/` | The exported results, one timestamped file per export. | `Ctrl+S` on the result |

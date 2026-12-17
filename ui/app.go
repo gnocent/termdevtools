@@ -76,8 +76,12 @@ type App struct {
 	variables     map[string]string
 	// history records what is sent to the cluster (Ctrl+P lists it), nil
 	// when "history: false" turns it off.
-	history   *history.Log
-	endpoints []string
+	history *history.Log
+	// historyIssue is why the history could not be written, until the next
+	// result tells it; historyWarned, that it was told (once per App).
+	historyIssue  string
+	historyWarned bool
+	endpoints     []string
 	// catColumns holds the _cat commands known for the connected cluster
 	// (its keys: what makes a typed path recognizable as a _cat command)
 	// with the columns built into the binary for each — a fallback only.
@@ -233,6 +237,7 @@ func NewApp(tapp *tview.Application, cr ConnectResult, cfg *config.Config, paths
 			a.status.SetError(err.Error())
 		} else {
 			a.history = &history.Log{Path: historyPath}
+			a.noteHistoryError(a.history.Trim())
 		}
 	}
 
@@ -1029,12 +1034,13 @@ func (a *App) send(rr readyRequest) {
 // top again.
 func (a *App) showAnswer(method, path string, result *esclient.Result, err error, rendered renderedResult) {
 	a.resultSearchLine = -1
+	note := a.takeHistoryNote()
 	if err != nil {
-		a.status.SetError(err.Error())
+		a.status.SetError(err.Error() + note)
 		a.result.ShowError(method, path, err.Error())
 		return
 	}
-	a.status.SetResult(result.StatusCode, result.Duration)
+	a.status.SetResultNote(result.StatusCode, result.Duration, note)
 	a.result.display(rendered)
 }
 
@@ -1058,7 +1064,7 @@ func (a *App) launch(rr readyRequest, record bool, watch int, prepare func(*escl
 	req := &runningRequest{cancel: cancel, started: time.Now(), read: esclient.IsRead(rr.method, rr.path), status: a.status.Version()}
 	a.running = req
 	go a.showElapsed(ctx, req)
-	var finish func(*esclient.Result, error, time.Time)
+	var finish func(*esclient.Result, error, time.Time) error
 	if record {
 		finish = a.recordStart(rr, watch)
 	}
@@ -1066,12 +1072,14 @@ func (a *App) launch(rr readyRequest, record bool, watch int, prepare func(*escl
 	go func() {
 		defer cancel()
 		result, err := a.client.Execute(ctx, rr.method, rr.path, rr.body)
+		var finishErr error
 		if finish != nil {
-			finish(result, err, req.started)
+			finishErr = finish(result, err, req.started)
 		}
 		display := prepare(result, err)
 
 		a.tapp.QueueUpdateDraw(func() {
+			a.noteHistoryError(finishErr)
 			if a.running == req {
 				a.running = nil
 			}

@@ -186,16 +186,22 @@ func (a *App) watchPass(w *watchRun) {
 			}
 			a.result.setWatch(w.seconds, time.Now())
 			base := fmt.Sprintf(a.msgs.StatusResultFmt, result.StatusCode, result.Duration.Round(time.Millisecond))
+			var message string
+			show := a.status.SetInfo
 			switch {
 			case tooBig:
-				a.status.SetWarning(fmt.Sprintf(a.msgs.WatchTooBigFmt, base))
+				message, show = fmt.Sprintf(a.msgs.WatchTooBigFmt, base), a.status.SetWarning
 			case first || !compared:
-				a.status.SetInfo(fmt.Sprintf(a.msgs.WatchFirstFmt, base))
+				message = fmt.Sprintf(a.msgs.WatchFirstFmt, base)
 			case cmp.changed == 0 && cmp.gone == 0:
-				a.status.SetInfo(fmt.Sprintf(a.msgs.WatchSameFmt, base))
+				message = fmt.Sprintf(a.msgs.WatchSameFmt, base)
 			default:
-				a.status.SetInfo(fmt.Sprintf(a.msgs.WatchChangesFmt, base, cmp.changed, cmp.gone))
+				message = fmt.Sprintf(a.msgs.WatchChangesFmt, base, cmp.changed, cmp.gone)
 			}
+			if note := a.takeHistoryNote(); note != "" {
+				message, show = message+note, a.status.SetWarning
+			}
+			show(message)
 			a.armWatch(w, pass)
 		}
 	})
@@ -235,10 +241,10 @@ func (a *App) watchFailed(w *watchRun, pass uint64, result *esclient.Result, err
 	a.result.refresh(w.last)
 	if err == nil && (result.StatusCode == 401 || result.StatusCode == 403) {
 		a.stopWatch(false)
-		a.status.SetError(fmt.Sprintf(a.msgs.WatchAuthFmt, what))
+		a.status.SetError(fmt.Sprintf(a.msgs.WatchAuthFmt, what) + a.takeHistoryNote())
 		return
 	}
-	a.status.SetError(fmt.Sprintf(a.msgs.WatchRetryFmt, what, w.seconds))
+	a.status.SetError(fmt.Sprintf(a.msgs.WatchRetryFmt, what, w.seconds) + a.takeHistoryNote())
 	a.armWatch(w, pass)
 }
 

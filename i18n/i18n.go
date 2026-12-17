@@ -121,6 +121,7 @@ type Strings struct {
 	ErrNoMatchFound    string
 	ErrNoCompletion    string
 	ErrSaveFailedFmt   string
+	HistoryFailFmt     string // "%s" — why the history could not be written; appended to the first result shown
 	InfoSavedFmt       string
 	ErrExportFailedFmt string
 	InfoExportedFmt    string
@@ -329,6 +330,7 @@ var fr = Strings{
 	ErrNoMatchFound:          "aucune occurrence trouvée",
 	ErrNoCompletion:          "aucune complétion",
 	ErrSaveFailedFmt:         "échec de sauvegarde : %s",
+	HistoryFailFmt:           " — historique non écrit : %s",
 	InfoSavedFmt:             "requêtes sauvegardées dans %s",
 	ErrExportFailedFmt:       "échec d'export : %s",
 	InfoExportedFmt:          "résultat exporté dans %s",
@@ -562,6 +564,7 @@ var en = Strings{
 	ErrNoMatchFound:          "no match found",
 	ErrNoCompletion:          "no completion",
 	ErrSaveFailedFmt:         "save failed: %s",
+	HistoryFailFmt:           " — history not written: %s",
 	InfoSavedFmt:             "requests saved to %s",
 	ErrExportFailedFmt:       "export failed: %s",
 	InfoExportedFmt:          "result exported to %s",

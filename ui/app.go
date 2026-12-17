@@ -962,7 +962,7 @@ func (a *App) send(rr readyRequest) {
 	a.stopWatch(false)
 	a.status.SetRunning()
 	method, path := rr.method, rr.path
-	a.launch(rr, func(result *esclient.Result, err error) func() {
+	a.launch(rr, true, 0, func(result *esclient.Result, err error) func() {
 		// Indenting and colorizing a large response takes time: done here,
 		// not in the interface's goroutine, which it would freeze.
 		var rendered renderedResult
@@ -998,7 +998,8 @@ func (a *App) showAnswer(method, path string, result *esclient.Result, err error
 // function that displays it: run in the interface's goroutine, only if this
 // answer is still the one expected (neither replaced nor abandoned). The
 // status bar's message at the call is the one the elapsed time replaces.
-func (a *App) launch(rr readyRequest, prepare func(*esclient.Result, error) func()) {
+// With record, the execution goes to the history (watch: its interval).
+func (a *App) launch(rr readyRequest, record bool, watch int, prepare func(*esclient.Result, error) func()) {
 	// A read still in flight is cancelled: its answer would no longer be
 	// displayed, and a heavy search would keep loading the cluster. A write
 	// is left to finish — cut short, no one could tell whether it went
@@ -1012,10 +1013,17 @@ func (a *App) launch(rr readyRequest, prepare func(*esclient.Result, error) func
 	req := &runningRequest{cancel: cancel, started: time.Now(), read: esclient.IsRead(rr.method, rr.path), status: a.status.Version()}
 	a.running = req
 	go a.showElapsed(ctx, req)
+	var finish func(*esclient.Result, error, time.Time)
+	if record {
+		finish = a.recordStart(rr, watch)
+	}
 
 	go func() {
 		defer cancel()
 		result, err := a.client.Execute(ctx, rr.method, rr.path, rr.body)
+		if finish != nil {
+			finish(result, err, req.started)
+		}
 		display := prepare(result, err)
 
 		a.tapp.QueueUpdateDraw(func() {

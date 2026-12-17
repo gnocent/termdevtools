@@ -141,7 +141,7 @@ func (a *App) watchPass(w *watchRun) {
 	first := w.passes == 0
 	previous, previousSize := w.last, w.lastSize
 	method, path := w.request.method, w.request.path
-	a.launch(w.request, func(result *esclient.Result, err error) func() {
+	a.launch(w.request, first, w.seconds, func(result *esclient.Result, err error) func() {
 		var rendered renderedResult
 		if err == nil {
 			rendered = renderResult(method, path, result.Headers, result.Body)

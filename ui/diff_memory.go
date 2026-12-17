@@ -15,7 +15,7 @@ func newDiffKey(method, path, body string) diffKey {
 	return diffKey(method + "\x00" + path + "\x00" + body)
 }
 
-// diffAnswer is the last successful answer of a request.
+// diffAnswer is the last answer received to a request, HTTP errors included.
 type diffAnswer struct {
 	body   string
 	isJSON bool

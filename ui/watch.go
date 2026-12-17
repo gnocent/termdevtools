@@ -126,6 +126,7 @@ func (a *App) startWatch(rr readyRequest, seconds int) {
 	a.stopWatch(false)
 	w := &watchRun{request: rr, seconds: seconds}
 	a.watching = w
+	a.diffShown = diffShown{}
 	a.status.SetRunning()
 	a.watchPass(w)
 }
@@ -154,7 +155,7 @@ func (a *App) watchPass(w *watchRun) {
 	first := w.passes == 0
 	previous, previousSize := w.last, w.lastSize
 	method, path := w.request.method, w.request.path
-	a.launch(w.request, first, w.seconds, func(result *esclient.Result, err error) func() {
+	a.launch(w.request, first, w.seconds, func(result *esclient.Result, err error, _ time.Time) func() {
 		var rendered renderedResult
 		if err == nil {
 			rendered = renderResult(method, path, result.Headers, result.Body)
@@ -166,7 +167,7 @@ func (a *App) watchPass(w *watchRun) {
 				}
 				if first {
 					a.stopWatch(false)
-					a.showAnswer(method, path, result, err, rendered)
+					a.showAnswer(method, path, result, err, rendered, diffShown{})
 					return
 				}
 				a.watchFailed(w, pass, result, err)
@@ -185,6 +186,7 @@ func (a *App) watchPass(w *watchRun) {
 				return
 			}
 			w.last, w.lastSize = rendered, size
+			a.diffShown = diffShown{}
 			w.passes++
 			if first {
 				a.resultSearchLine = -1

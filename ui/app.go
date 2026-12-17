@@ -77,6 +77,11 @@ type App struct {
 	// history records what is sent to the cluster (Ctrl+P lists it), nil
 	// when "history: false" turns it off.
 	history *history.Log
+	// diffs remembers the last answer of the requests run on this
+	// connection, diffShown what the result on screen can be compared with
+	// (see diff.go). Both belong to the interface's goroutine.
+	diffs     diffMemory
+	diffShown diffShown
 	// historyIssue is why the history could not be written, until the next
 	// result tells it; historyWarned, that it was told (once per App).
 	historyIssue  string
@@ -1007,35 +1012,48 @@ func (a *App) send(rr readyRequest) {
 	a.stopWatch(false)
 	a.status.SetRunning()
 	method, path := rr.method, rr.path
-	a.launch(rr, true, 0, func(result *esclient.Result, err error) func() {
+	key := newDiffKey(method, path, string(rr.body))
+	prev, hasPrev := a.diffs.last(key)
+	a.launch(rr, true, 0, func(result *esclient.Result, err error, started time.Time) func() {
 		// Indenting and colorizing a large response takes time: done here,
 		// not in the interface's goroutine, which it would freeze.
 		var rendered renderedResult
+		var d diffShown
 		if err == nil {
 			rendered = renderResult(method, path, result.Headers, result.Body)
+			d = diffPrepare(key, prev, hasPrev, path, result, rendered)
 		}
 		return func() {
+			if err == nil {
+				a.remember(d, result, started)
+			}
 			// Off screen too, the answer lands in this App's own panels; the
 			// cluster on screen says it came.
 			if a.host != nil {
 				a.host.answered(a)
 			}
-			a.showAnswer(method, path, result, err, rendered)
+			a.showAnswer(method, path, result, err, rendered, d)
 		}
 	})
 }
 
 // showAnswer displays an answer as a new result: its search starts from the
 // top again.
-func (a *App) showAnswer(method, path string, result *esclient.Result, err error, rendered renderedResult) {
+// d says what the answer can be compared with (zero: nothing).
+func (a *App) showAnswer(method, path string, result *esclient.Result, err error, rendered renderedResult, d diffShown) {
 	a.resultSearchLine = -1
+	a.diffShown = d
 	note := a.takeHistoryNote()
 	if err != nil {
 		a.status.SetError(err.Error() + note)
 		a.result.ShowError(method, path, err.Error())
 		return
 	}
-	a.status.SetResultNote(result.StatusCode, result.Duration, note)
+	if offer := a.diffOffer(result, d); offer != "" {
+		a.status.SetResultMessage(result.StatusCode, offer, note)
+	} else {
+		a.status.SetResultNote(result.StatusCode, result.Duration, note)
+	}
 	a.result.display(rendered)
 }
 
@@ -1045,7 +1063,7 @@ func (a *App) showAnswer(method, path string, result *esclient.Result, err error
 // answer is still the one expected (neither replaced nor abandoned). The
 // status bar's message at the call is the one the elapsed time replaces.
 // With record, the execution goes to the history (watch: its interval).
-func (a *App) launch(rr readyRequest, record bool, watch int, prepare func(*esclient.Result, error) func()) {
+func (a *App) launch(rr readyRequest, record bool, watch int, prepare func(*esclient.Result, error, time.Time) func()) {
 	// A read still in flight is cancelled: its answer would no longer be
 	// displayed, and a heavy search would keep loading the cluster. A write
 	// is left to finish — cut short, no one could tell whether it went
@@ -1071,7 +1089,7 @@ func (a *App) launch(rr readyRequest, record bool, watch int, prepare func(*escl
 		if finish != nil {
 			finishErr = finish(result, err, req.started)
 		}
-		display := prepare(result, err)
+		display := prepare(result, err, req.started)
 
 		a.tapp.QueueUpdateDraw(func() {
 			a.noteHistoryError(finishErr)

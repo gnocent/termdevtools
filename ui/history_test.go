@@ -219,6 +219,20 @@ func TestHistoryEscapesAndCutsLongPaths(t *testing.T) {
 	}
 }
 
+func TestHistoryLongWatchedPathKeepsItsMention(t *testing.T) {
+	log, home := ownHistory(t)
+	record(t, log, history.Entry{At: time.Now(), Method: "GET", Path: "_cat/shards/" + strings.Repeat("x", 80), Watch: 5}, true, 200, time.Millisecond)
+
+	app, screen := newTestAppWith(t, testAppOptions{history: true, configHome: home})
+	v := openHistory(t, app, screen)
+	if !strings.HasSuffix(v.labels[0], "x… (suivi 5 s)") || len([]rune(v.labels[0])) != historyRowWidth {
+		t.Errorf("expected the path cut and the mention whole in %d columns, got %q", historyRowWidth, v.labels[0])
+	}
+	if !strings.Contains(screenText(screen), " Aperçu ") {
+		t.Error("expected the preview to be titled")
+	}
+}
+
 func TestHistoryOffAndUnreadable(t *testing.T) {
 	app, screen := newTestApp(t) // history off
 	screen.InjectKey(tcell.KeyCtrlP, 0, tcell.ModNone)

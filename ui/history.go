@@ -80,6 +80,7 @@ func (h *historyWindow) overlay() tview.Primitive { return popupOver(h.frame) }
 
 func (h *historyWindow) applyLanguage() {
 	h.filter.SetLabel(h.app.msgs.RecipeFilterLabel)
+	h.preview.SetTitle(h.app.msgs.RecipePreviewTitle)
 	current := h.list.GetCurrentItem()
 	h.prepare()
 	h.refresh() // dates and texts are in the new language
@@ -203,12 +204,13 @@ func (h *historyWindow) label(e history.Entry, plain bool) string {
 	if e.Sent != "" {
 		path = e.Sent
 	}
-	request := e.Method + " " + path
+	var mention string
 	if e.Watch > 0 {
-		request += " " + h.watched(e)
+		mention = " " + h.watched(e)
 	}
 	room := historyRowWidth - utf8.RuneCountInString(date) - 1 - utf8.RuneCountInString(status) - 1 - utf8.RuneCountInString(duration) - 2
-	request = cutShort(request, max(room, 8))
+	// A long path is cut, not the mention that follows it.
+	request := cutShort(e.Method+" "+path, max(room-utf8.RuneCountInString(mention), 8)) + mention
 
 	if plain {
 		return tview.Escape(date + " " + status + " " + duration + "  " + request)

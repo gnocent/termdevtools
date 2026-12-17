@@ -2,7 +2,7 @@
 
 # Changelog
 
-## Unreleased
+## 0.9.5 (beta) — December 2026
 
 **In one sentence**: `Ctrl+D` compares the result with the previous run of the same request, and highlights what changed.
 

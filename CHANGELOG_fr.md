@@ -2,7 +2,7 @@
 
 # Journal des versions
 
-## Non publiée
+## 0.9.5 (bêta) — décembre 2026
 
 **En une phrase** : `Ctrl+D` compare le résultat à l'exécution précédente de la même requête, et surligne ce qui a changé.
 

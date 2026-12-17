@@ -11,6 +11,7 @@ La vue **DevTools** de Kibana dans un terminal, pour interroger un cluster Elast
 > [!IMPORTANT]
 > **Nouveautés, version par version** — détail et limites connues dans le [journal des versions](CHANGELOG_fr.md)
 >
+> - **0.9.5** — comparaison de deux exécutions : `Ctrl+D` surligne ce qui a changé dans le résultat depuis l'exécution précédente de la même requête.
 > - **0.9.4** — historique d'exécution : `Ctrl+P` liste les requêtes déjà exécutées sur le cluster, pour en retrouver une et la relancer.
 > - **0.9.3** — mode watch : `Ctrl+R` rejoue une requête toutes les N secondes et surligne ce qui a changé.
 > - **0.9.2** — `Tab` complète les noms d'index, d'alias et de data streams du cluster, puis les endpoints d'un index (`logs/_se`).

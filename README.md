@@ -11,6 +11,7 @@ Kibana's **DevTools** view in a terminal, to query an Elasticsearch or OpenSearc
 > [!IMPORTANT]
 > **What's new, release by release** — details and known limits in the [changelog](CHANGELOG.md)
 >
+> - **0.9.5** — comparison between two runs: `Ctrl+D` highlights what changed in the result since the previous run of the same request.
 > - **0.9.4** — execution history: `Ctrl+P` lists the requests already run on the cluster, to find one again and run it anew.
 > - **0.9.3** — watch mode: `Ctrl+R` runs a request again every N seconds and highlights what changed.
 > - **0.9.2** — `Tab` completes the names of the cluster's indices, aliases and data streams, then the endpoints of an index (`logs/_se`).

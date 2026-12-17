@@ -17,6 +17,21 @@
 
 - **`Ctrl+D` ne supprime plus le caractère après le curseur dans l'éditeur** : `Suppr` le fait.
 
+### Vérifications
+
+- `go vet` et `go test -race ./...` passent sous Linux ; `go vet` passe et les binaires se compilent pour Windows et macOS.
+- Toute l'interface face à de vrais clusters : Elasticsearch 7.17.29 et 9.5.4, OpenSearch 2.11.1 et 3.9.0 — exécuter `_cluster/settings`, changer un réglage, l'exécuter à nouveau, `Ctrl+D`.
+- Face à un serveur de substitution : des lignes de `_cat` qui changent de place, un statut qui change, une exécution abandonnée par `Echap`, une réponse de plus de 1 Mio, un suivi, deux connexions, la 51e requête.
+- Une relecture des changements avant cette version a trouvé deux défauts, corrigés : une réponse JSON compacte de moins de 1 Mio qui la dépassait une fois indentée n'était jamais comparée, et un suivi arrêté avant son premier passage laissait le résultat surligné.
+- `govulncheck` : aucune vulnérabilité connue.
+- Pas de revue de sécurité. Rien de nouveau n'est envoyé au cluster, rien de nouveau n'est écrit sur disque.
+
+### Limites connues
+
+- Ce qui a disparu est compté, pas montré.
+- Seule l'exécution précédente est comparée : exécutez la requête entre-temps, et l'« avant » est perdu.
+- `took` change à chaque `_search` et est surligné ; les tableaux sont comparés par position, si bien qu'un élément inséré en tête surligne les suivants.
+
 ## 0.9.4 (bêta) — décembre 2026
 
 **En une phrase** : `Ctrl+P` liste les requêtes déjà exécutées sur le cluster, pour en retrouver une et la relancer.
@@ -38,7 +53,7 @@
 
 ### Vérifications
 
-- `go vet` et `go test ./...` passent sous Windows et Linux. **Les tests n'ont pas tourné sous macOS pour cette version** : GitHub n'avait pas de machine macOS disponible. Le binaire macOS est compilé et `go vet` passe pour lui, rien de plus.
+- `go vet` et `go test ./...` passent sous Windows, Linux et macOS. Sous macOS, après la publication : GitHub n'avait pas de machine macOS disponible au moment de la publication, les tests y sont passés plus tard, sur le même code.
 - Toute l'interface sur de vrais clusters : Elasticsearch 7.17.29 et 9.5.4, OpenSearch 2.11.1 et 3.9.0 — exécuter des requêtes, les retrouver après un redémarrage, en relancer une.
 - Aucun secret dans le fichier : vérifié sur son contenu, pour les API de sécurité, les clés qui évoquent un secret et les variables d'un corps.
 - Une écriture abandonnée par `Echap`, une ligne tronquée, un dossier en lecture seule, `history: false` : vérifiés sur un serveur de test.

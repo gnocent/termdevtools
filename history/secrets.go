@@ -44,12 +44,12 @@ var userinfoURL = regexp.MustCompile(`://[^/?#\s@]*:[^/?#\s@]*@`)
 // (variables replaced, possibly with "?…" or "#…"); resolved, the body as
 // sent, is the one inspected; typed, as written by the user, is the one
 // logged and only its size matters. Whatever cannot be read is treated as
-// secret.
+// secret. Without a body there is nothing to omit.
 func OmitBody(sentPath string, typed, resolved []byte) string {
-	if secretPath(sentPath) {
-		return NoBodySecret
+	if len(bytes.TrimSpace(resolved)) == 0 {
+		return ""
 	}
-	if len(bytes.TrimSpace(resolved)) > 0 && secretBody(resolved) {
+	if secretPath(sentPath) || secretBody(resolved) {
 		return NoBodySecret
 	}
 	if len(typed) > maxBodySize {

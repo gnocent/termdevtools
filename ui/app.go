@@ -663,6 +663,9 @@ func (a *App) handleGlobalKeys(event *tcell.EventKey) *tcell.EventKey {
 	case event.Key() == tcell.KeyCtrlP:
 		a.openHistory()
 		return nil
+	case event.Key() == tcell.KeyCtrlD:
+		a.toggleDiff()
+		return nil
 	case event.Key() == tcell.KeyCtrlO && a.host != nil:
 		a.host.openSwitch()
 		return nil
@@ -1049,7 +1052,7 @@ func (a *App) showAnswer(method, path string, result *esclient.Result, err error
 		a.result.ShowError(method, path, err.Error())
 		return
 	}
-	if offer := a.diffOffer(result, d); offer != "" {
+	if offer := a.diffOffer(d); offer != "" {
 		a.status.SetResultMessage(result.StatusCode, offer, note)
 	} else {
 		a.status.SetResultNote(result.StatusCode, result.Duration, note)

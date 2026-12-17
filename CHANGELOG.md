@@ -2,7 +2,7 @@
 
 # Changelog
 
-## Unreleased — 0.9.4 (beta)
+## 0.9.4 (beta) — December 2026
 
 **In one sentence**: `Ctrl+P` lists the requests already run on the cluster, to find one again and run it anew.
 
@@ -23,7 +23,7 @@
 
 ### Checks
 
-- `go vet` and `go test -race ./...` pass on Linux; `go vet` passes and the binaries build for Windows and macOS.
+- `go vet` and `go test ./...` pass on Windows and Linux. **The tests did not run on macOS for this version**: GitHub had no macOS machine available. The macOS binary is built and `go vet` passes for it, nothing more.
 - The whole interface against real clusters: Elasticsearch 7.17.29 and 9.5.4, OpenSearch 2.11.1 and 3.9.0 — run requests, find them again after a restart, run one anew.
 - No secret in the file: checked on its content, for the security APIs, the keys that evoke a secret and the variables of a body.
 - A write abandoned with `Esc`, a truncated line, a read-only folder, `history: false`: checked against a stand-in server.

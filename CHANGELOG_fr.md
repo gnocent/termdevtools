@@ -2,7 +2,7 @@
 
 # Journal des versions
 
-## Non publié — 0.9.4 (bêta)
+## 0.9.4 (bêta) — décembre 2026
 
 **En une phrase** : `Ctrl+P` liste les requêtes déjà exécutées sur le cluster, pour en retrouver une et la relancer.
 
@@ -23,7 +23,7 @@
 
 ### Vérifications
 
-- `go vet` et `go test -race ./...` passent sous Linux ; pour Windows et macOS, `go vet` passe et les binaires se construisent.
+- `go vet` et `go test ./...` passent sous Windows et Linux. **Les tests n'ont pas tourné sous macOS pour cette version** : GitHub n'avait pas de machine macOS disponible. Le binaire macOS est compilé et `go vet` passe pour lui, rien de plus.
 - Toute l'interface sur de vrais clusters : Elasticsearch 7.17.29 et 9.5.4, OpenSearch 2.11.1 et 3.9.0 — exécuter des requêtes, les retrouver après un redémarrage, en relancer une.
 - Aucun secret dans le fichier : vérifié sur son contenu, pour les API de sécurité, les clés qui évoquent un secret et les variables d'un corps.
 - Une écriture abandonnée par `Echap`, une ligne tronquée, un dossier en lecture seule, `history: false` : vérifiés sur un serveur de test.

@@ -15,6 +15,7 @@ import (
 
 	"github.com/gnocent/termdevtools/config"
 	"github.com/gnocent/termdevtools/esclient"
+	"github.com/gnocent/termdevtools/history"
 	"github.com/gnocent/termdevtools/i18n"
 	"github.com/gnocent/termdevtools/parser"
 	"github.com/gnocent/termdevtools/refdata"
@@ -73,7 +74,10 @@ type App struct {
 	queriesPath   string
 	variablesPath string
 	variables     map[string]string
-	endpoints     []string
+	// history records what is sent to the cluster (Ctrl+P lists it), nil
+	// when "history: false" turns it off.
+	history   *history.Log
+	endpoints []string
 	// catColumns holds the _cat commands known for the connected cluster
 	// (its keys: what makes a typed path recognizable as a _cat command)
 	// with the columns built into the binary for each — a fallback only.
@@ -220,6 +224,14 @@ func NewApp(tapp *tview.Application, cr ConnectResult, cfg *config.Config, paths
 		a.status.SetError(err.Error())
 	}
 	a.queriesPath = queriesPath
+
+	if cfg.History {
+		if historyPath, err := config.HistoryPathForURL(cr.Cluster.URL); err != nil {
+			a.status.SetError(err.Error())
+		} else {
+			a.history = &history.Log{Path: historyPath}
+		}
+	}
 
 	variablesPath, err := config.VariablesPathForURL(cr.Cluster.URL)
 	if err != nil {

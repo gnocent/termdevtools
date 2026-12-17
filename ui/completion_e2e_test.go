@@ -71,6 +71,9 @@ type testAppOptions struct {
 	// protection and label are the cluster's, as the connection form would
 	// hand them over (none by default).
 	protection, label string
+	// history turns the execution history on, as it is by default in the
+	// program.
+	history bool
 }
 
 func newTestAppWith(t *testing.T, opts testAppOptions) (*App, tcell.SimulationScreen) {
@@ -97,7 +100,7 @@ func newTestAppWith(t *testing.T, opts testAppOptions) (*App, tcell.SimulationSc
 	if lang == "" && !opts.defaultLang {
 		lang = i18n.FR
 	}
-	cfg := &config.Config{DefaultTimeoutSeconds: 5, Language: lang}
+	cfg := &config.Config{DefaultTimeoutSeconds: 5, Language: lang, History: opts.history}
 
 	screen := tcell.NewSimulationScreen("")
 	if err := screen.Init(); err != nil {

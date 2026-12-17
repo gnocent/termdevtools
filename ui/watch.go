@@ -28,8 +28,7 @@ type watchPrompt struct {
 	// own (see lastWatchSeconds).
 	seconds int
 	// The request frozen when the field opened.
-	method, path string
-	body         []byte
+	request readyRequest
 	// errorShown is set while the status bar shows the interval error.
 	errorShown bool
 }
@@ -43,16 +42,16 @@ func newWatchPrompt(a *App) *watchPrompt {
 // openWatch handles Ctrl+R: the request under the cursor is frozen and the
 // interval field opens — unless the request writes, whatever the protection.
 func (a *App) openWatch() {
-	method, path, body, ok := a.currentRequest()
+	rr, ok := a.currentRequest()
 	if !ok {
 		return
 	}
-	if !esclient.IsRead(method, path) {
-		a.status.SetError(fmt.Sprintf(a.msgs.ErrWatchWriteFmt, method, path))
+	if !esclient.IsRead(rr.method, rr.path) {
+		a.status.SetError(fmt.Sprintf(a.msgs.ErrWatchWriteFmt, rr.method, rr.path))
 		return
 	}
 	p := a.watch
-	p.method, p.path, p.body = method, path, body
+	p.request = rr
 	seconds := *a.lastWatchSeconds()
 	if seconds == 0 {
 		seconds = watchDefaultSeconds
@@ -89,7 +88,7 @@ func (a *App) handleWatchDone(key tcell.Key) {
 		*a.lastWatchSeconds() = seconds
 		p.errorShown = false
 		a.closeWatchField()
-		a.startWatch(p.method, p.path, p.body, seconds)
+		a.startWatch(p.request, seconds)
 	case tcell.KeyEscape:
 		if p.errorShown {
 			a.status.SetIdle()
@@ -106,9 +105,8 @@ const watchCompareLimit = 1 << 20
 // watchRun is the watch in progress (App.watching).
 type watchRun struct {
 	// The request frozen at the start, and the seconds between passes.
-	method, path string
-	body         []byte
-	seconds      int
+	request readyRequest
+	seconds int
 	// last is the last good result, without marks, lastSize its raw size;
 	// passes counts the good ones.
 	last     renderedResult
@@ -124,9 +122,9 @@ type watchRun struct {
 }
 
 // startWatch starts watching a request: the first pass goes at once.
-func (a *App) startWatch(method, path string, body []byte, seconds int) {
+func (a *App) startWatch(rr readyRequest, seconds int) {
 	a.stopWatch(false)
-	w := &watchRun{method: method, path: path, body: body, seconds: seconds}
+	w := &watchRun{request: rr, seconds: seconds}
 	a.watching = w
 	a.status.SetRunning()
 	a.watchPass(w)
@@ -142,8 +140,8 @@ func (a *App) watchPass(w *watchRun) {
 	pass := w.pass
 	first := w.passes == 0
 	previous, previousSize := w.last, w.lastSize
-	method, path := w.method, w.path
-	a.launch(method, path, w.body, func(result *esclient.Result, err error) func() {
+	method, path := w.request.method, w.request.path
+	a.launch(w.request, func(result *esclient.Result, err error) func() {
 		var rendered renderedResult
 		if err == nil {
 			rendered = renderResult(method, path, result.Headers, result.Body)
